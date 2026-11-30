@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
 import Confetti from "../components/Confetti";
+import SearchBar from "../components/SearchBar";
 import SeriesCard from "../components/SeriesCard";
 import Spinner from "../components/Spinner";
 import { enCours } from "../enCours";
@@ -34,7 +35,11 @@ export default function Suivi() {
 
   const all = series.data ?? [];
   // Compte sans aucune donnée → on oriente vers la recherche pour démarrer son suivi.
-  if (all.length === 0 && (movies.data?.length ?? 0) === 0) return <EmptySuivi />;
+  // Sauf sur « Découvrir » : c'est là que vit la recherche sur mobile (la loupe de la
+  // barre du bas y mène), il doit donc s'afficher même pour un compte vide.
+  if (all.length === 0 && (movies.data?.length ?? 0) === 0) {
+    return tab === "decouvrir" ? <Discover /> : <EmptySuivi />;
+  }
   // Ce qu'on regarde en ce moment d'abord, le reste replié en dessous.
   const { recent, stale } = enCours(all);
   const completed = all.filter((s) => s.completion >= 1);
@@ -92,7 +97,11 @@ export default function Suivi() {
   );
 }
 
-/** Accueil d'un compte encore vide : on renvoie vers la recherche. */
+/**
+ * Accueil d'un compte encore vide : on renvoie vers la recherche. Sur mobile, le
+ * header n'a pas de champ de recherche : il est donc repris ici (masqué sur
+ * ordinateur, où celui du header suffit).
+ */
 function EmptySuivi() {
   return (
     <div className="empty-state">
@@ -100,6 +109,7 @@ function EmptySuivi() {
       <p className="muted">
         Ton suivi est vide. Cherche une série ou un film pour commencer à suivre tes visionnages.
       </p>
+      <SearchBar inline />
     </div>
   );
 }
