@@ -75,6 +75,10 @@ export default function MoviePreview() {
           <Facts tagline={m.tagline} infos={infos} score={m.vote_average} votes={m.vote_count}
             people={m.directors.length ? `Réalisé par ${m.directors.join(", ")}` : null} />
 
+        </div>
+        {/* Actions et plateformes : sous le texte à côté de l'affiche sur ordinateur,
+            sur toute la largeur sous l'affiche sur mobile (cf. detail.css) */}
+        <div className="detail-actions">
           <HeaderActions main={m.watched_count > 0 ? (
             <MainAction done label={m.watched_count > 1 ? `Vu ${m.watched_count} fois` : "Vu"} />
           ) : (

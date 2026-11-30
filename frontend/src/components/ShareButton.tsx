@@ -21,7 +21,7 @@ export default function ShareButton({ tmdbId }: { tmdbId: number }) {
   return (
     <>
       <IconAction icon={<IconUsers />} onClick={() => setOpen(true)}
-        label={avec ? (enPause ? "En pause" : `Avec ${avec}`) : "Ensemble"}
+        label={avec ? (enPause ? "En pause" : `Avec ${avec}`) : "Watch together"}
         title={avec ? `Regardée avec ${avec}${enPause ? " (en pause)" : ""}` : "Regarder avec un ami"}
         badge={avec ? (enPause ? "off" : "on") : undefined} />
       {open && <ShareModal tmdbId={tmdbId} onClose={() => setOpen(false)} />}

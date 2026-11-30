@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, posterUrl, type UnwatchResult } from "../api";
 import BackLink from "../components/BackLink";
@@ -77,8 +77,22 @@ export default function SeriesDetail() {
   const detail = useQuery({ queryKey: ["series", uuid], queryFn: () => api.seriesDetail(uuid) });
   const page = useTvPage(detail.data?.tmdb_id ?? null);
 
-  // Confettis quand la série vient d'être terminée (transition non-terminée → terminée).
-  const [confetti, setConfetti] = useState(false);
+  // Confettis quand la série vient d'être terminée (transition non-terminée → terminée),
+  // et après « Tout vu » (même si des épisodes annoncés restent à sortir), y compris
+  // depuis l'aperçu, qui l'indique en arrivant ici (state.confetti).
+  const location = useLocation();
+  const [confetti, setConfetti] = useState(
+    () => !!(location.state as { confetti?: boolean } | null)?.confetti
+      && !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  useEffect(() => {
+    if (!confetti) return;
+    const t = setTimeout(() => setConfetti(false), 4000);
+    return () => clearTimeout(t);
+  }, [confetti]);
+  const celebrate = () => {
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) setConfetti(true);
+  };
   const wasComplete = useRef<boolean | null>(null);
   const d = detail.data;
   const isComplete = !!d && d.n_episodes > 0 && d.n_watched >= d.n_episodes;
@@ -87,11 +101,7 @@ export default function SeriesDetail() {
     const was = wasComplete.current;
     wasComplete.current = isComplete;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (was === false && isComplete && !reduced) {
-      setConfetti(true);
-      const t = setTimeout(() => setConfetti(false), 4000);
-      return () => clearTimeout(t);
-    }
+    if (was === false && isComplete && !reduced) setConfetti(true);
   }, [isComplete, d]);
 
   /** `res` : réponse de la mutation ; seuls les retraits renvoient un UnwatchResult. */
@@ -155,7 +165,11 @@ export default function SeriesDetail() {
           <p className="muted">
             {s.n_watched}/{s.n_episodes} épisodes réguliers ({Math.round(s.completion * 100)} %)
           </p>
-          <SeriesWatchActions s={s} onDone={refresh}>
+        </div>
+        {/* Actions et plateformes : sous le texte à côté de l'affiche sur ordinateur,
+            sur toute la largeur sous l'affiche sur mobile (cf. detail.css) */}
+        <div className="detail-actions">
+          <SeriesWatchActions s={s} onDone={refresh} onAllWatched={celebrate}>
             {s.tmdb_id && <ShareButton tmdbId={s.tmdb_id} />}
             <TrailerLink youtubeKey={page.data?.trailer_key ?? null} />
           </SeriesWatchActions>

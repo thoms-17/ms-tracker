@@ -62,14 +62,15 @@ export default function SeriesPreview() {
    */
   const track = useMutation({
     mutationFn: (mark: { season: number; number: number; catchUp?: boolean } | "all") => api.trackSeries(id, mark),
-    onSuccess: async (res) => {
+    onSuccess: async (res, mark) => {
       const detail = await qc.fetchQuery({
         queryKey: ["series", res.uuid], queryFn: () => api.seriesDetail(res.uuid),
       }).catch(() => null);
       if (detail && prev.data) seedStills(qc, res.uuid, detail, prev.data.seasons);
       // remplace l'aperçu : « Retour » depuis le détail ne doit pas y revenir (il
       // renverrait aussitôt au détail, la série étant désormais suivie)
-      nav(`/series/${res.uuid}`, { replace: true });
+      // « Tout vu » : confettis à l'arrivée sur la série
+      nav(`/series/${res.uuid}`, { replace: true, state: { confetti: mark === "all" } });
       // après la bascule : l'aperçu, démonté, n'est plus relu (sinon spinner)
       refreshAfterWatch(qc, ["series", res.uuid]);
     },
@@ -131,7 +132,12 @@ export default function SeriesPreview() {
           <SeriesFacts page={page.data}
             extra={`${p.n_seasons} saison${p.n_seasons > 1 ? "s" : ""} · ${p.n_episodes} épisodes`} />
           <p className="muted media-infos">Pas encore dans ton suivi</p>
-          <HeaderActions main={<MarkAllButton pending={track.isPending} onConfirm={() => track.mutate("all")} />}>
+        </div>
+        {/* Actions et plateformes : sous le texte à côté de l'affiche sur ordinateur,
+            sur toute la largeur sous l'affiche sur mobile (cf. detail.css) */}
+        <div className="detail-actions">
+          <HeaderActions>
+            <MarkAllButton title={p.title ?? "cette série"} pending={track.isPending} onConfirm={() => track.mutate("all")} />
             <ShareButton tmdbId={id} />
             <TrailerLink youtubeKey={page.data?.trailer_key ?? null} />
           </HeaderActions>

@@ -1,13 +1,22 @@
 /* En-tête des pages de détail : affiche + informations */
 .detail-head {
-  display: flex;
-  /* `stretch` (défaut) étirerait l'affiche sur toute la hauteur du bloc de texte,
-     la déformant d'autant que le résumé est long. */
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 24px;
+  /* Ordinateur : affiche à gauche, texte puis actions à droite.
+     Mobile (mobile.css) : affiche et texte côte à côte, actions sur toute la largeur. */
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  /* la ligne des actions absorbe le reste de la hauteur de l'affiche : le texte et
+     les actions restent collés, quelle que soit la longueur du texte */
+  grid-template-rows: auto 1fr;
+  column-gap: 24px;
+  /* `start` : l'affiche n'est jamais étirée sur la hauteur du bloc de texte */
+  align-items: start;
   margin: 16px 0;
 }
+.detail-head > .detail-poster { grid-column: 1; grid-row: 1 / span 2; }
+.detail-head > .detail-meta, .detail-head > .detail-actions { grid-column: 2; }
+/* Pas d'affiche (TMDB n'en a pas) : une seule colonne */
+.detail-head:not(:has(> .detail-poster)) { grid-template-columns: minmax(0, 1fr); }
+.detail-head:not(:has(> .detail-poster)) > * { grid-column: 1; }
 .detail-poster {
   width: 160px;
   flex-shrink: 0;        /* jamais écrasée horizontalement par le texte voisin */
@@ -16,6 +25,6 @@
   border-radius: 8px;
   background: var(--glass);
 }
-.detail-meta { flex: 1; min-width: 220px; }
+.detail-meta { min-width: 0; }
 .detail-meta h2 { margin: 0 0 8px; }
 .detail-meta p { max-width: 620px; }

@@ -7,7 +7,7 @@ import Modal from "./Modal";
  * principal (l'état de visionnage), puis une rangée d'icônes rondes libellées.
  * Toutes les actions sont visibles directement ; seul « Non vu » passe par une fenêtre.
  */
-export default function HeaderActions({ main, children }: { main: ReactNode; children?: ReactNode }) {
+export default function HeaderActions({ main, children }: { main?: ReactNode; children?: ReactNode }) {
   return (
     <div className="media-actions">
       {main}

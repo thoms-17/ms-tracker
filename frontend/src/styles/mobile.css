@@ -25,11 +25,21 @@
   .stat.total .value { font-size: 19px; }
 
   /* En-tête de détail : affiche plus compacte, texte à côté */
-  .detail-head { gap: 14px; margin: 12px 0; }
+  .detail-head { grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: auto; column-gap: 14px; margin: 12px 0; }
+  .detail-head > .detail-poster { grid-row: 1; }
+  /* Actions et plateformes : sous l'affiche, sur toute la largeur de la page */
+  .detail-head > .detail-actions { grid-column: 1 / -1; }
   .detail-poster { width: 112px; }
-  .detail-meta { min-width: 160px; }
+  .media-actions { max-width: none; }
+  .icon-actions { justify-content: space-around; }
   /* Image de fond des pages films/séries : part juste sous le header. */
-  .media-backdrop { top: -16px; }
+  .media-backdrop {
+    top: -16px;
+    left: calc(-1 * max(14px, env(safe-area-inset-left)));
+    right: calc(-1 * max(14px, env(safe-area-inset-right)));
+  }
+  /* En-tête étroit (texte à côté de l'affiche) : bouton principal sur une ligne */
+  .main-action { font-size: 14px; padding: 8px 12px; gap: 7px; }
 
   /* Grille d'affiches : plus de cartes par ligne sur petit écran */
   .grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; }

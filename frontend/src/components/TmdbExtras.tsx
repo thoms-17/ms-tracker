@@ -45,7 +45,7 @@ export function Facts({ tagline, infos, score, votes, people }: {
 
 export function TrailerLink({ youtubeKey }: { youtubeKey: string | null }) {
   if (!youtubeKey) return null;
-  return <IconAction icon={<IconPlay />} label="Bande-annonce"
+  return <IconAction icon={<IconPlay />} label="Trailer"
     href={`https://www.youtube.com/watch?v=${youtubeKey}`} />;
 }
 

@@ -4,20 +4,23 @@ import { api, type UnwatchResult } from "../api";
 import { signalerEchec } from "../toast";
 import type { SeriesDetail } from "../types";
 import { IconMinus, IconRepeat } from "./action-icons";
-import HeaderActions, { IconAction, MainAction, UnwatchAction } from "./HeaderActions";
+import HeaderActions, { IconAction, UnwatchAction } from "./HeaderActions";
+import MarkAllButton from "./MarkAllButton";
 
 type Result = UnwatchResult | { added: number; untracked: boolean };
 
 /**
- * En-tête d'une série suivie : l'état « Série vue N fois » (ou « Tout marquer comme
- * vu »), puis directement les actions sur toute la série (revoir, enlever un
- * visionnage, tout marquer comme non vu), suivies de `children` (partage,
- * bande-annonce). `onDone` reçoit la réponse (une série sortie du suivi y est signalée).
+ * En-tête d'une série suivie : les actions sur toute la série (tout vu, revoir,
+ * enlever un visionnage, tout marquer comme non vu), suivies de `children` (partage,
+ * bande-annonce). La progression est déjà dite par la barre : pas de bouton d'état.
+ * `onDone` reçoit la réponse (une série sortie du suivi y est signalée).
  * Les actions portent sur les épisodes déjà sortis, hors spéciaux.
  */
-export default function SeriesWatchActions({ s, onDone, children }: {
+export default function SeriesWatchActions({ s, onDone, onAllWatched, children }: {
   s: SeriesDetail;
   onDone: (res: Result) => Promise<void> | void;
+  /** « Tout vu » a coché des épisodes (déclenche les confettis) */
+  onAllWatched?: () => void;
   children?: ReactNode;
 }) {
   const action = useMutation({
@@ -31,16 +34,12 @@ export default function SeriesWatchActions({ s, onDone, children }: {
   const run = (fn: (uuid: string) => Promise<Result>) => () => action.mutate(fn);
   const busy = action.isPending;
 
-  const main = s.passes > 0 ? (
-    <MainAction done label={s.passes > 1 ? `Série vue ${s.passes} fois` : "Série vue"} />
-  ) : (
-    <MainAction done={false} label="Tout marquer comme vu" confirm="Confirmer : tout marquer"
-      disabled={busy} onClick={run(api.markSeriesAll)}
-      title="Coche tous les épisodes déjà sortis (hors spéciaux)" />
-  );
-
   return (
-    <HeaderActions main={main}>
+    <HeaderActions>
+      {s.passes === 0 && <MarkAllButton title={s.title} pending={busy}
+        onConfirm={() => action.mutate(api.markSeriesAll, {
+          onSuccess: (res) => { if ("added" in res && res.added > 0) onAllWatched?.(); },
+        })} />}
       {s.passes > 0 && (
         <IconAction icon={<IconRepeat />} label="Revoir" confirm="Confirmer" disabled={busy}
           onClick={run(api.rewatchSeries)} title="Revoir toute la série : +1 sur chaque épisode sorti" />
