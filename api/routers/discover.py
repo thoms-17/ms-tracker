@@ -141,7 +141,10 @@ def track_series(tmdb_id: int, body: TrackRequest | None = None, user_id: int = 
     seasons = enrich.fetch_tv_structure(tmdb_id, key)
     uuid = db.add_series_from_tmdb(user_id, tmdb_id, meta.get("title"), seasons,
                                    poster_path=meta.get("poster_path"), genre_ids=meta.get("genre_ids"))
-    if body and body.mark_season is not None and body.mark_number is not None:
+    if body and body.mark_all:
+        if not db.mark_series(user_id, uuid):  # rien de sorti : la série n'est pas suivie
+            raise HTTPException(409, "Aucun épisode de cette série n'est encore sorti")
+    elif body and body.mark_season is not None and body.mark_number is not None:
         ep_id = db.episode_id_of(user_id, uuid, body.mark_season, body.mark_number)
         if ep_id and body.catch_up:
             db.catch_up_episode(user_id, ep_id)

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { backdropUrl, profileUrl } from "../api";
 import type { CastMember } from "../types";
+import { IconAction } from "./HeaderActions";
+import { IconPlay } from "./action-icons";
 
 /**
  * Éléments de fiche TMDB partagés par les pages de films et de séries : image de fond,
@@ -43,12 +45,8 @@ export function Facts({ tagline, infos, score, votes, people }: {
 
 export function TrailerLink({ youtubeKey }: { youtubeKey: string | null }) {
   if (!youtubeKey) return null;
-  return (
-    <a className="btn" href={`https://www.youtube.com/watch?v=${youtubeKey}`}
-      target="_blank" rel="noreferrer">
-      ▶ Bande-annonce
-    </a>
-  );
+  return <IconAction icon={<IconPlay />} label="Bande-annonce"
+    href={`https://www.youtube.com/watch?v=${youtubeKey}`} />;
 }
 
 /**

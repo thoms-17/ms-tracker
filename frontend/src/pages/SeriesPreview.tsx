@@ -4,10 +4,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, posterUrl } from "../api";
 import CatchUpModal from "../components/CatchUpModal";
 import EpisodeStill from "../components/EpisodeStill";
+import MarkAllButton from "../components/MarkAllButton";
 import { episodeCode } from "../format";
 import { refreshAfterWatch } from "../refresh";
+import { signalerEchec } from "../toast";
 import BackLink from "../components/BackLink";
 import { SeriesBottom, SeriesFacts, useTvPage } from "../components/SeriesExtras";
+import HeaderActions from "../components/HeaderActions";
 import ShareButton from "../components/ShareButton";
 import Spinner from "../components/Spinner";
 import { Backdrop, Synopsis, TrailerLink } from "../components/TmdbExtras";
@@ -32,13 +35,15 @@ export default function SeriesPreview() {
 
   // Cocher un épisode ajoute la série au suivi, puis bascule sur la page éditable.
   const track = useMutation({
-    mutationFn: (mark: { season: number; number: number; catchUp?: boolean }) => api.trackSeries(id, mark),
+    mutationFn: (mark: { season: number; number: number; catchUp?: boolean } | "all") => api.trackSeries(id, mark),
     onSuccess: (res) => {
       refreshAfterWatch(qc);
       // remplace l'aperçu : « Retour » depuis le détail ne doit pas y revenir (il
       // renverrait aussitôt au détail, la série étant désormais suivie)
       nav(`/series/${res.uuid}`, { replace: true });
     },
+    // ex. « Tout marquer » sur une série dont aucun épisode n'est encore sorti
+    onError: (e) => signalerEchec(e, e instanceof Error ? e.message : "Échec — série non ajoutée"),
   });
 
   // Déjà suivie → bascule vers le détail éditable.
@@ -79,10 +84,10 @@ export default function SeriesPreview() {
           <SeriesFacts page={page.data}
             extra={`${p.n_seasons} saison${p.n_seasons > 1 ? "s" : ""} · ${p.n_episodes} épisodes`} />
           <p className="muted media-infos">Pas encore dans ton suivi</p>
-          <div className="media-actions">
+          <HeaderActions main={<MarkAllButton pending={track.isPending} onConfirm={() => track.mutate("all")} />}>
             <ShareButton tmdbId={id} />
             <TrailerLink youtubeKey={page.data?.trailer_key ?? null} />
-          </div>
+          </HeaderActions>
           <WatchProviders media="tv" tmdbId={id} />
         </div>
       </div>

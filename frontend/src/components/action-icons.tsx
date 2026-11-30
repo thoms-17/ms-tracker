@@ -1,0 +1,31 @@
+/** Icônes des boutons d'action des pages films et séries (SVG, currentColor). Celles de la barre du bas sont dans icons.tsx. */
+type P = { size?: number };
+
+const svg = (size: number, children: React.ReactNode) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {children}
+  </svg>
+);
+
+export const IconCheck = ({ size = 20 }: P) => svg(size, <path d="M5 12.5l4.5 4.5L19 7.5" />);
+export const IconPlus = ({ size = 20 }: P) => svg(size, <path d="M12 5v14M5 12h14" />);
+export const IconMinus = ({ size = 20 }: P) => svg(size, <path d="M5 12h14" />);
+export const IconRepeat = ({ size = 20 }: P) => svg(size, <>
+  <path d="M17 2.5l3 3-3 3" /><path d="M4 11.5v-1a5 5 0 0 1 5-5h11" />
+  <path d="M7 21.5l-3-3 3-3" /><path d="M20 12.5v1a5 5 0 0 1-5 5H4" />
+</>);
+export const IconTrash = ({ size = 20 }: P) => svg(size, <>
+  <path d="M4 7h16M10 11v6M14 11v6" />
+  <path d="M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4.5h6V7" />
+</>);
+export const IconPlay = ({ size = 20 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" />
+  </svg>
+);
+export const IconUsers = ({ size = 20 }: P) => svg(size, <>
+  <circle cx="9" cy="8" r="3.5" />
+  <path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5" />
+  <path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.9.8 3.1 2.6 3.5 5.2" />
+</>);

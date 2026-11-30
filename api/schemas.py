@@ -132,6 +132,9 @@ class SeriesDetail(BaseModel):
     n_watched: int
     n_episodes: int
     completion: float
+    # Visionnages complets de la série : minimum des compteurs des épisodes réguliers
+    # déjà sortis (une saison annoncée ne fait pas tomber une série vue à 0)
+    passes: int = 0
     # Plus aucun épisode à venir selon TMDB (série terminée ou annulée). Faux tant que
     # la synchro n'a pas lu la fiche TMDB de la série.
     ended: bool = False
@@ -279,6 +282,7 @@ class TrackRequest(BaseModel):
     mark_season: int | None = None
     mark_number: int | None = None
     catch_up: bool = False  # marque aussi les épisodes réguliers précédents
+    mark_all: bool = False  # marque toute la série (épisodes réguliers déjà sortis)
 
 
 class UpcomingItem(BaseModel):
@@ -435,6 +439,11 @@ class ShareRequest(BaseModel):
 
 class AlignResult(BaseModel):
     added: int                   # épisodes marqués par la mise au niveau
+
+
+class MarkResult(BaseModel):
+    added: int                   # épisodes nouvellement marqués comme vus
+    untracked: bool = False      # rien de sorti à marquer : la série n'est pas (ou plus) suivie
 
 
 class StatusResult(BaseModel):

@@ -118,6 +118,12 @@ export const api = {
   markNext: (uuid: string) => req(`/series/${uuid}/next`, { method: "POST" }),
   // retire d'« En cours » le revisionnage en cours, jusqu'au prochain épisode coché
   dismissRewatch: (uuid: string) => req(`/series/${uuid}/rewatch/dismiss`, { method: "POST" }),
+  markSeriesAll: (uuid: string) =>
+    req<{ added: number; untracked: boolean }>(`/series/${uuid}/mark-all`, { method: "POST" }),
+  rewatchSeries: (uuid: string) =>
+    req<{ added: number; untracked: boolean }>(`/series/${uuid}/rewatch`, { method: "POST" }),
+  removeSeriesWatch: (uuid: string) => req<UnwatchResult>(`/series/${uuid}/watch`, { method: "DELETE" }),
+  unwatchSeries: (uuid: string) => req<UnwatchResult>(`/series/${uuid}/watches`, { method: "DELETE" }),
   markSeason: (uuid: string, s: number, watched: boolean) =>
     req<UnwatchResult>(`/series/${uuid}/seasons/${s}/mark?watched=${watched}`, { method: "POST" }),
   rewatchSeason: (uuid: string, s: number) =>
@@ -143,12 +149,14 @@ export const api = {
     req<{ episode_id: number; still_path: string }[]>(`/series/${uuid}/seasons/${season}/stills`),
   // fiche complète (synopsis, casting, bande-annonce, séries proches)
   tvPage: (tmdbId: number) => req<TvPage>(`/tmdb/tv/${tmdbId}/page`),
-  trackSeries: (tmdbId: number, mark?: { season: number; number: number; catchUp?: boolean }) =>
+  /** Suit une série en cochant un épisode (`mark`) ou, avec `"all"`, toute la série. */
+  trackSeries: (tmdbId: number, mark?: { season: number; number: number; catchUp?: boolean } | "all") =>
     req<{ uuid: string }>(`/tmdb/tv/${tmdbId}/track`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(
-        mark ? { mark_season: mark.season, mark_number: mark.number, catch_up: !!mark.catchUp } : {},
+        mark === "all" ? { mark_all: true }
+          : mark ? { mark_season: mark.season, mark_number: mark.number, catch_up: !!mark.catchUp } : {},
       ),
     }),
   moviePreview: (tmdbId: number) => req<TmdbMoviePreview>(`/tmdb/movie/${tmdbId}`),

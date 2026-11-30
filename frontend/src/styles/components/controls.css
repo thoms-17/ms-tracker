@@ -19,3 +19,5 @@ button.btn.primary {
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 4px 14px rgba(57, 135, 229, 0.35);
 }
 button.btn:disabled { opacity: .5; cursor: default; }
+/* Action qui efface (ex. « Tout marquer comme non vu ») */
+button.btn.danger { color: #ff6b6b; border-color: rgba(255, 107, 107, 0.4); }

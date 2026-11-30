@@ -366,3 +366,26 @@ def test_strangers_cannot_end_a_share(client, sql):
     sid = share(client)
     client.user = CAROL
     assert client.delete(f"/api/shares/{sid}").status_code == 404
+
+
+def test_marking_the_whole_series_is_shared_without_recounting(client, sql):
+    a = make_series(ALICE, seasons={1: 2, 2: 1})
+    b = make_series(BOB, seasons={1: 2, 2: 1})
+    befriend(client, sql)
+    watch(client, BOB, b, 1, 1)
+    share(client)
+    assert client.post(f"/api/series/{a}/mark-all").json()["added"] == 3
+    assert counts_of(client, BOB, b) == {(1, 1): 1, (1, 2): 1, (2, 1): 1}
+
+
+def test_rewatching_the_whole_series_together(client, sql):
+    a = make_series(ALICE, seasons={1: 2})
+    b = make_series(BOB, seasons={1: 2})
+    see_all(client, ALICE, a, [1])
+    see_all(client, BOB, b, [1])
+    befriend(client, sql)
+    share(client)
+    client.post(f"/api/series/{a}/rewatch")
+    assert counts_of(client, BOB, b) == {(1, 1): 2, (1, 2): 2}
+    client.delete(f"/api/series/{a}/watches")            # retrait : personnel
+    assert counts_of(client, BOB, b) == {(1, 1): 2, (1, 2): 2}

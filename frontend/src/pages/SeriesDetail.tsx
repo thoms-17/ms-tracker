@@ -5,6 +5,7 @@ import { api, posterUrl, type UnwatchResult } from "../api";
 import BackLink from "../components/BackLink";
 import Confetti from "../components/Confetti";
 import EpisodeStill from "../components/EpisodeStill";
+import SeriesWatchActions from "../components/SeriesWatchActions";
 import CatchUpModal from "../components/CatchUpModal";
 import { SeriesBottom, SeriesFacts, useTvPage } from "../components/SeriesExtras";
 import ShareButton from "../components/ShareButton";
@@ -154,12 +155,10 @@ export default function SeriesDetail() {
           <p className="muted">
             {s.n_watched}/{s.n_episodes} épisodes réguliers ({Math.round(s.completion * 100)} %)
           </p>
-          {(page.data?.trailer_key || s.tmdb_id) && (
-            <div className="media-actions">
-              {s.tmdb_id && <ShareButton tmdbId={s.tmdb_id} />}
-              <TrailerLink youtubeKey={page.data?.trailer_key ?? null} />
-            </div>
-          )}
+          <SeriesWatchActions s={s} onDone={refresh}>
+            {s.tmdb_id && <ShareButton tmdbId={s.tmdb_id} />}
+            <TrailerLink youtubeKey={page.data?.trailer_key ?? null} />
+          </SeriesWatchActions>
           {s.tmdb_id && <WatchProviders media="tv" tmdbId={s.tmdb_id} />}
         </div>
       </div>

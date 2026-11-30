@@ -6,7 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from src import db
 
 from .. import deps, serializers
-from ..schemas import HistoryItem, MovieItem, SeriesDetail, SeriesSummary, UnwatchResult
+from ..schemas import (HistoryItem, MarkResult, MovieItem, SeriesDetail, SeriesSummary,
+                       UnwatchResult)
 
 router = APIRouter(tags=["suivi"])
 
@@ -79,6 +80,31 @@ def dismiss_rewatch(uuid: str, user_id: int = Uid):
     if not s or s[0].rewatch is None:
         raise HTTPException(404, "Aucun revisionnage en cours pour cette série")
     db.dismiss_rewatch(user_id, uuid)
+
+
+@router.post("/series/{uuid}/mark-all", response_model=MarkResult)
+def mark_series(uuid: str, user_id: int = Uid):
+    """Marque toute la série comme vue (épisodes réguliers déjà sortis, pas encore vus)."""
+    added = db.mark_series(user_id, uuid)
+    return MarkResult(added=added, untracked=not db.tracked_series(user_id, uuid))
+
+
+@router.post("/series/{uuid}/rewatch", response_model=MarkResult)
+def rewatch_series(uuid: str, user_id: int = Uid):
+    """Revoit toute la série : +1 visionnage sur chaque épisode régulier déjà sorti."""
+    return MarkResult(added=db.rewatch_series(user_id, uuid))
+
+
+@router.delete("/series/{uuid}/watch", response_model=UnwatchResult)
+def remove_series_watch(uuid: str, user_id: int = Uid):
+    """Enlève le dernier passage de la série (spéciaux non touchés)."""
+    return UnwatchResult(untracked=db.remove_series_watch(user_id, uuid))
+
+
+@router.delete("/series/{uuid}/watches", response_model=UnwatchResult)
+def unwatch_series(uuid: str, user_id: int = Uid):
+    """Marque toute la série comme non vue : elle quitte le suivi."""
+    return UnwatchResult(untracked=db.set_series_unwatched(user_id, uuid))
 
 
 @router.post("/series/{uuid}/seasons/{season}/mark", response_model=UnwatchResult)

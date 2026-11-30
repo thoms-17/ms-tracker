@@ -138,6 +138,86 @@ def mark_season(user_id: int, series_uuid: str, season_number: int, watched: boo
         return _untrack_if_unwatched(conn, series_uuid)
 
 
+# Épisodes réguliers (hors saison 0) déjà sortis d'une série (paramètres : série, date du jour).
+# Date NULL = inconnue, considérée comme sortie ; '' = annoncé sans date, pas sorti.
+_AIRED_REGULAR = ("e.series_uuid=? AND e.season_number > 0"
+                  " AND (e.air_date IS NULL OR (e.air_date != '' AND substr(e.air_date, 1, 10) <= ?))")
+
+
+def mark_series(user_id: int, series_uuid: str) -> int:
+    """Marque comme vus tous les épisodes réguliers déjà sortis et pas encore vus.
+
+    Pour remplir son compte d'un coup. Les épisodes déjà vus ne sont pas recomptés, les
+    spéciaux (saison 0) et les épisodes annoncés pas encore sortis restent à faire. Si
+    rien n'a pu être marqué (série pas encore diffusée) et que la série n'a aucun
+    visionnage, elle quitte le suivi. Renvoie le nombre d'épisodes marqués.
+    """
+    with connect() as conn:
+        if not owns_series(conn, series_uuid, user_id):
+            raise NotOwned()
+        since = last_watch_id(conn)
+        added = conn.execute(
+            "INSERT INTO watches(target_type,episode_id,watched_at) "
+            f"SELECT 'episode', e.id, ? FROM episodes e WHERE {_AIRED_REGULAR} "
+            "AND NOT EXISTS (SELECT 1 FROM watches w WHERE w.episode_id = e.id)",
+            (now(), series_uuid, dt.date.today().isoformat()),
+        ).rowcount
+        share_new_watches(conn, user_id, series_uuid, since)
+        if not added:
+            _untrack_if_unwatched(conn, series_uuid)
+        return added
+
+
+def rewatch_series(user_id: int, series_uuid: str) -> int:
+    """Revoit toute la série : +1 visionnage sur chaque épisode régulier déjà sorti.
+
+    Renvoie le nombre d'épisodes concernés."""
+    with connect() as conn:
+        if not owns_series(conn, series_uuid, user_id):
+            raise NotOwned()
+        since = last_watch_id(conn)
+        added = conn.execute(
+            "INSERT INTO watches(target_type,episode_id,watched_at) "
+            f"SELECT 'episode', e.id, ? FROM episodes e WHERE {_AIRED_REGULAR}",
+            (now(), series_uuid, dt.date.today().isoformat()),
+        ).rowcount
+        share_new_watches(conn, user_id, series_uuid, since)
+        return added
+
+
+def remove_series_watch(user_id: int, series_uuid: str) -> bool:
+    """Enlève le dernier passage de la série : un visionnage sur chaque épisode régulier
+    qui en compte le plus. Série revue en entier (tout à 2) → tout revient à 1 ;
+    revisionnage commencé (S1 à 2, le reste à 1) → seul ce revisionnage est annulé.
+    Les spéciaux ne sont pas touchés. Renvoie True si la série a quitté le suivi."""
+    with connect() as conn:
+        if not owns_series(conn, series_uuid, user_id):
+            raise NotOwned()
+        conn.execute(
+            """
+            WITH c AS (
+              SELECT e.id, COUNT(w.id) AS n FROM episodes e
+              LEFT JOIN watches w ON w.episode_id = e.id
+              WHERE e.series_uuid = ? AND e.season_number > 0 GROUP BY e.id
+            )
+            DELETE FROM watches WHERE id IN (
+              SELECT (SELECT w.id FROM watches w WHERE w.episode_id = c.id
+                      ORDER BY w.watched_at DESC, w.id DESC LIMIT 1)
+              FROM c WHERE c.n > 0 AND c.n = (SELECT MAX(n) FROM c))
+            """, (series_uuid,))
+        return _untrack_if_unwatched(conn, series_uuid)
+
+
+def set_series_unwatched(user_id: int, series_uuid: str) -> bool:
+    """Efface tous les visionnages de la série (spéciaux compris) : elle quitte le suivi."""
+    with connect() as conn:
+        if not owns_series(conn, series_uuid, user_id):
+            raise NotOwned()
+        conn.execute("DELETE FROM watches WHERE episode_id IN "
+                     "(SELECT id FROM episodes WHERE series_uuid=?)", (series_uuid,))
+        return _untrack_if_unwatched(conn, series_uuid)
+
+
 def rewatch_season(user_id: int, series_uuid: str, season_number: int) -> None:
     """Ajoute +1 visionnage à CHAQUE épisode de la saison (même déjà vus)."""
     with connect() as conn:

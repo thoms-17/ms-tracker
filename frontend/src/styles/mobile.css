@@ -28,6 +28,8 @@
   .detail-head { gap: 14px; margin: 12px 0; }
   .detail-poster { width: 112px; }
   .detail-meta { min-width: 160px; }
+  /* Image de fond des pages films/séries : part juste sous le header. */
+  .media-backdrop { top: -16px; }
 
   /* Grille d'affiches : plus de cartes par ligne sur petit écran */
   .grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; }

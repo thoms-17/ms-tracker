@@ -163,12 +163,14 @@ def series_detail(user_id: int, uuid: str) -> SeriesDetail | None:
                             watched_count=e["watched_count"])
                 for e in group
             ]))
+    today = dt.date.today()
+    aired = [e["watched_count"] for e in eps if _is_regular(e) and _release_state(e["air_date"], today)[0]]
     n_episodes = sum(1 for e in eps if _is_regular(e))
     n_watched = sum(1 for e in eps if _is_regular(e) and e["watched_count"])
     return SeriesDetail(
         uuid=uuid, title=s["title"], poster_path=_s(s["poster_path"]), status=_s(s["status"]),
         tmdb_id=s["tmdb_id"], n_watched=n_watched, n_episodes=n_episodes,
-        completion=n_watched / n_episodes if n_episodes else 0.0,
+        completion=n_watched / n_episodes if n_episodes else 0.0, passes=min(aired, default=0),
         ended=s["tmdb_status"] in ENDED_STATUSES, seasons=seasons)
 
 

@@ -3,6 +3,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api, posterUrl } from "../api";
 import BackLink from "../components/BackLink";
+import HeaderActions, { IconAction, MainAction, UnwatchAction } from "../components/HeaderActions";
+import { IconMinus, IconRepeat } from "../components/action-icons";
 import Spinner from "../components/Spinner";
 import { Backdrop, CastRow, Facts, Synopsis, TrailerLink, duree } from "../components/TmdbExtras";
 import TitleRow from "../components/TitleRow";
@@ -38,8 +40,12 @@ export default function MoviePreview() {
     mutationFn: () => api.removeMovieWatch(uuid!),
     queryKey: ["moviePreview", id], update: compteur(-1), echec,
   });
+  const none = useOptimisticWatch<TmdbMoviePreview, unknown>({
+    mutationFn: () => api.unwatchMovie(uuid!),
+    queryKey: ["moviePreview", id], update: (m) => ({ ...m, watched_count: 0 }), echec,
+  });
   // Une action à la fois : le film n'a son `uuid` qu'après la relecture du premier ajout.
-  const pending = add.isPending || minus.isPending;
+  const pending = add.isPending || minus.isPending || none.isPending;
 
   if (prev.isLoading) return <Spinner />;
   if (!prev.data) return <p className="muted">Film introuvable sur TMDB.</p>;
@@ -69,24 +75,26 @@ export default function MoviePreview() {
           <Facts tagline={m.tagline} infos={infos} score={m.vote_average} votes={m.vote_count}
             people={m.directors.length ? `Réalisé par ${m.directors.join(", ")}` : null} />
 
-          <div className="media-actions">
-            {m.watched_count > 0 ? (
-              <>
-                <span className="movie-seen">Vu <strong>×{m.watched_count}</strong></span>
-                <button className="btn primary" disabled={pending} onClick={() => add.mutate()}>
-                  Revu une fois de plus
-                </button>
-                <button className="btn" disabled={!m.uuid || pending} onClick={() => minus.mutate()}>
-                  Retirer un visionnage
-                </button>
-              </>
-            ) : (
-              <button className="btn primary" disabled={pending} onClick={() => add.mutate()}>
-                Marquer comme vu
-              </button>
+          <HeaderActions main={m.watched_count > 0 ? (
+            <MainAction done label={m.watched_count > 1 ? `Vu ${m.watched_count} fois` : "Vu"} />
+          ) : (
+            <MainAction done={false} label="Marquer comme vu" disabled={pending} onClick={() => add.mutate()} />
+          )}>
+            {m.watched_count > 0 && (
+              <IconAction icon={<IconRepeat />} label="Revu" disabled={pending} onClick={() => add.mutate()}
+                title="Revu une fois de plus" />
+            )}
+            {m.watched_count > 1 && (
+              <IconAction icon={<IconMinus />} label="Enlever 1" disabled={pending || !m.uuid}
+                onClick={() => minus.mutate()} title="Enlever un visionnage" />
+            )}
+            {m.watched_count > 0 && (
+              <UnwatchAction disabled={pending || !m.uuid} onConfirm={() => none.mutate()}
+                question="Marquer comme non vu ?"
+                text={<>{m.watched_count > 1 ? `Tes ${m.watched_count} visionnages` : "Ton visionnage"} de {m.title} {m.watched_count > 1 ? "seront effacés" : "sera effacé"}.</>} />
             )}
             <TrailerLink youtubeKey={m.trailer_key} />
-          </div>
+          </HeaderActions>
           <WatchProviders media="movie" tmdbId={id} />
         </div>
       </div>

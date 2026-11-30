@@ -259,3 +259,72 @@ def test_refresh_adds_new_episodes_only_when_numbering_matches_tmdb(base, monkey
     assert sync.refresh_series_from_tmdb(ALICE, uuid, "clé") == {"status": "ok", "added": 2}
     assert db.episode_id_of(ALICE, uuid, 2, 3) is not None
     assert db.episode_id_of(ALICE, uuid, 0, 2) is None
+
+
+def day(offset: int) -> str:
+    import datetime as dt
+    return (dt.date.today() + dt.timedelta(days=offset)).isoformat()
+
+
+def test_mark_whole_series_fills_aired_regular_episodes(client):
+    uuid = make_series(seasons={0: 1, 1: 2, 2: 2}, air_dates={(2, 2): day(10)})
+    client.post(f"/api/episodes/{ep(uuid, 1, 1)}/watch")
+    client.post(f"/api/episodes/{ep(uuid, 1, 1)}/watch")              # revu : pas recompté
+    assert client.post(f"/api/series/{uuid}/mark-all").json() == {"added": 2, "untracked": False}
+    assert counts(client, uuid) == {(0, 1): 0, (1, 1): 2, (1, 2): 1, (2, 1): 1, (2, 2): 0}
+    s = client.get("/api/series").json()[0]
+    assert s["waiting"] is True                                       # à jour, S2E2 pas sorti
+    assert client.post(f"/api/series/{uuid}/mark-all").json() == {"added": 0, "untracked": False}
+    client.user = BOB
+    assert client.post(f"/api/series/{uuid}/mark-all").status_code == 404
+
+
+def test_track_from_preview_with_whole_series(client, monkeypatch):
+    from src import enrich
+    monkeypatch.setattr(enrich, "get_api_key", lambda: "clé")
+    monkeypatch.setattr(enrich, "fetch_tv_meta", lambda tmdb_id, key: {"title": "Nouvelle", "poster_path": None})
+    monkeypatch.setattr(enrich, "fetch_tv_structure", lambda tmdb_id, key: [
+        {"season_number": 1, "episodes": [{"episode_number": n, "air_date": "2020-01-0%d" % n} for n in (1, 2)]},
+        {"season_number": 2, "episodes": [{"episode_number": 1, "air_date": day(5)}]},
+    ] if tmdb_id == 7 else [
+        {"season_number": 1, "episodes": [{"episode_number": 1, "air_date": day(5)}]},
+    ])
+    uuid = client.post("/api/tmdb/tv/7/track", json={"mark_all": True}).json()["uuid"]
+    assert counts(client, uuid) == {(1, 1): 1, (1, 2): 1, (2, 1): 0}
+    # série pas encore diffusée : refusée, et rien ne reste dans le suivi
+    assert client.post("/api/tmdb/tv/8/track", json={"mark_all": True}).status_code == 409
+    assert db.series_uuid_by_tmdb(ALICE, 8) is None
+
+
+def test_rewatch_and_remove_whole_series_passes(client):
+    uuid = make_series(seasons={0: 1, 1: 2, 2: 1}, air_dates={(2, 1): day(10)})
+    client.post(f"/api/series/{uuid}/mark-all")
+    client.post(f"/api/episodes/{ep(uuid, 0, 1)}/watch")
+    assert client.get(f"/api/series/{uuid}").json()["passes"] == 1     # S2E1 pas sorti : ne compte pas
+
+    # revoir toute la série : +1 sur les épisodes sortis, ni spécial ni épisode à venir
+    assert client.post(f"/api/series/{uuid}/rewatch").json() == {"added": 2, "untracked": False}
+    assert counts(client, uuid) == {(0, 1): 1, (1, 1): 2, (1, 2): 2, (2, 1): 0}
+    assert client.get(f"/api/series/{uuid}").json()["passes"] == 2
+
+    # enlever un visionnage : retire le dernier passage
+    assert client.delete(f"/api/series/{uuid}/watch").json() == {"untracked": False}
+    assert counts(client, uuid) == {(0, 1): 1, (1, 1): 1, (1, 2): 1, (2, 1): 0}
+
+    # revisionnage commencé (S1E1 revu) : seul lui est annulé
+    client.post(f"/api/episodes/{ep(uuid, 1, 1)}/watch")
+    client.delete(f"/api/series/{uuid}/watch")
+    assert counts(client, uuid) == {(0, 1): 1, (1, 1): 1, (1, 2): 1, (2, 1): 0}
+
+    # dernier passage enlevé : il ne reste que le spécial, la série reste suivie
+    assert client.delete(f"/api/series/{uuid}/watch").json() == {"untracked": False}
+    assert counts(client, uuid) == {(0, 1): 1, (1, 1): 0, (1, 2): 0, (2, 1): 0}
+
+    client.user = BOB
+    assert client.post(f"/api/series/{uuid}/rewatch").status_code == 404
+    assert client.delete(f"/api/series/{uuid}/watches").status_code == 404
+    client.user = ALICE
+
+    # tout marquer comme non vu (spéciaux compris) : la série quitte le suivi
+    assert client.delete(f"/api/series/{uuid}/watches").json() == {"untracked": True}
+    assert client.get(f"/api/series/{uuid}").status_code == 404

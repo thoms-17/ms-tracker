@@ -15,3 +15,4 @@
 .modal-title { margin: 0 0 8px; font-size: 17px; }
 .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .modal-actions .btn { flex: 1; min-width: 130px; text-align: center; }
+/* Liste d'actions empilées (ex. actions sur toute une série) */

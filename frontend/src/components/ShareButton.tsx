@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { useSocial, useSocialAction } from "../social";
+import { IconAction } from "./HeaderActions";
+import { IconUsers } from "./action-icons";
 import Modal from "./Modal";
 import ShareActions from "./ShareActions";
 
@@ -18,9 +20,10 @@ export default function ShareButton({ tmdbId }: { tmdbId: number }) {
   const enPause = actifs.length > 0 && actifs.every((s) => s.paused);
   return (
     <>
-      <button className="btn" onClick={() => setOpen(true)}>
-        👥 {avec ? `Avec ${avec}${enPause ? " · en pause" : ""}` : "Regarder avec…"}
-      </button>
+      <IconAction icon={<IconUsers />} onClick={() => setOpen(true)}
+        label={avec ? (enPause ? "En pause" : `Avec ${avec}`) : "Ensemble"}
+        title={avec ? `Regardée avec ${avec}${enPause ? " (en pause)" : ""}` : "Regarder avec un ami"}
+        badge={avec ? (enPause ? "off" : "on") : undefined} />
       {open && <ShareModal tmdbId={tmdbId} onClose={() => setOpen(false)} />}
     </>
   );
