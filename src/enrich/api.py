@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import requests
 
@@ -73,49 +74,80 @@ def fetch_trending(media: str, key: str | None, window: str = "week") -> list[di
     return out[:18]
 
 
+# Cache court des appels TMDB d'une série : l'aperçu lit toutes les saisons, puis
+# cocher un premier épisode (qui ajoute la série au suivi) les relit aussitôt, de même
+# que les miniatures de la page suivante. Sans ce cache, ces relectures coûtaient
+# plusieurs secondes sur une longue série. 10 min : un nouvel épisode annoncé
+# apparaît au pire avec ce retard.
+_TTL = 600
+_seasons: dict[tuple[int, int], tuple[float, list[dict]]] = {}
+_tv_details: dict[int, tuple[float, dict]] = {}
+
+
+def _fresh(entry):
+    return entry is not None and time.time() - entry[0] < _TTL
+
+
+def clear_cache() -> None:
+    _seasons.clear()
+    _tv_details.clear()
+
+
+def _tv(tmdb_id: int, key: str) -> dict | None:
+    """Fiche TMDB d'une série (gardée 10 min ; un échec n'est pas mis en cache)."""
+    hit = _tv_details.get(tmdb_id)
+    if _fresh(hit):
+        return hit[1]
+    det = details(key, tmdb_id, "tv")
+    if det:
+        _tv_details[tmdb_id] = (time.time(), det)
+    return det
+
+
 def fetch_season_episodes(tmdb_id: int, season_number: int, key: str,
                           fallback_runtime: int | None = None) -> list[dict] | None:
     """Épisodes d'une saison TMDB : [{'episode_number','name','runtime','air_date','still_path'}, ...].
 
     ``air_date`` vaut '' quand TMDB annonce l'épisode sans date de sortie.
-    Renvoie None si la saison n'a pas pu être lue.
+    Renvoie None si la saison n'a pas pu être lue (un échec n'est pas mis en cache).
     """
-    try:
-        r = requests.get(f"{BASE}/tv/{tmdb_id}/season/{season_number}",
-                         params={"api_key": key, "language": "fr-FR"}, timeout=10)
-        if r.status_code != 200:
+    hit = _seasons.get((tmdb_id, season_number))
+    if _fresh(hit):
+        eps = hit[1]
+    else:
+        try:
+            r = requests.get(f"{BASE}/tv/{tmdb_id}/season/{season_number}",
+                             params={"api_key": key, "language": "fr-FR"}, timeout=10)
+            if r.status_code != 200:
+                return None
+            eps = [
+                {"episode_number": e.get("episode_number"), "name": e.get("name"),
+                 "runtime": e.get("runtime"), "air_date": e.get("air_date") or "",
+                 "still_path": e.get("still_path")}
+                for e in r.json().get("episodes", [])
+                if e.get("episode_number") is not None
+            ]
+        except requests.RequestException:
             return None
-        return [
-            {"episode_number": e.get("episode_number"), "name": e.get("name"),
-             "runtime": e.get("runtime") or fallback_runtime, "air_date": e.get("air_date") or "",
-             "still_path": e.get("still_path")}
-            for e in r.json().get("episodes", [])
-            if e.get("episode_number") is not None
-        ]
-    except requests.RequestException:
-        return None
+        _seasons[(tmdb_id, season_number)] = (time.time(), eps)
+    return [{**e, "runtime": e["runtime"] or fallback_runtime} for e in eps]
 
 
 def fetch_tv_structure(tmdb_id: int, key: str) -> list[dict]:
     """Saisons + épisodes (avec durée et date de sortie) d'une série TMDB.
 
     Renvoie [{'season_number': n, 'episodes': [{'episode_number','name','runtime','air_date'}, ...]}, ...]
-    (les saisons spéciales, numéro 0, sont incluses).
+    (les saisons spéciales, numéro 0, sont incluses). Les saisons sont lues en
+    parallèle : une série de 12 saisons ne coûte plus 12 allers-retours successifs.
     """
-    det = details(key, tmdb_id, "tv")
+    det = _tv(tmdb_id, key)
     if not det:
         return []
     fallback = (det.get("episode_run_time") or [None])[0]
-    seasons = []
-    for s in det.get("seasons", []):
-        sn = s.get("season_number")
-        if sn is None:
-            continue
-        eps = fetch_season_episodes(tmdb_id, sn, key, fallback)
-        if eps:
-            seasons.append({"season_number": sn, "episodes": eps})
-        time.sleep(0.03)
-    return seasons
+    numbers = [s["season_number"] for s in det.get("seasons", []) if s.get("season_number") is not None]
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        fetched = list(pool.map(lambda sn: fetch_season_episodes(tmdb_id, sn, key, fallback), numbers))
+    return [{"season_number": sn, "episodes": eps} for sn, eps in zip(numbers, fetched) if eps]
 
 
 def _genre_ids(det: dict) -> list[int]:
@@ -130,7 +162,7 @@ def fetch_genre_ids(tmdb_id: int, media: str, key: str) -> list[int] | None:
 
 def fetch_tv_meta(tmdb_id: int, key: str) -> dict:
     """Métadonnées d'une série : titre, affiche, synopsis, nb saisons/épisodes."""
-    det = details(key, tmdb_id, "tv") or {}
+    det = _tv(tmdb_id, key) or {}
     return {
         "title": det.get("name"),
         "poster_path": det.get("poster_path"),
