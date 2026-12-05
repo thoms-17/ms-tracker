@@ -18,8 +18,8 @@ En ligne : https://ms-tracker.alwaysdata.net. Répondre en français.
 - Front : `cd frontend && ./node_modules/.bin/tsc --noEmit -p tsconfig.json && npm run build`
   (puis supprimer `tsconfig.tsbuildinfo`).
 - `make release V=X.Y.Z` : fusion develop → prod, tag, push ; le tag déclenche le déploiement
-  GitHub Actions. Vérifier avec `/api/version`. Voir `DEPLOY.md`. Avant chaque release, ajouter
-  en tête de `frontend/src/changelog.ts` une entrée au numéro du tag (popup « Quoi de neuf ? »).
+  GitHub Actions. Vérifier avec `/api/version`. Voir `DEPLOY.md`. Remplir d'abord les
+  nouveautés (voir Règles).
 
 ## Modèle de données (essentiel)
 - Multi-utilisateur : chaque utilisateur a sa propre copie des séries et épisodes ; on les relie
@@ -45,5 +45,11 @@ En ligne : https://ms-tracker.alwaysdata.net. Répondre en français.
   (ignorés par git). Le dépôt est public : pas d'email, de mot de passe ni de nom de compte réel.
 - Comptes de test locaux : `data/comptes-test.local.md`.
 - Sauvegarder une base SQLite avec `sqlite3 db ".backup fichier"`, jamais `cp`.
+- **Nouveautés à chaque nouvelle version** : avant toute release, ajouter EN TÊTE de
+  `frontend/src/changelog.ts` une entrée au numéro exact du tag (`version`, `date`, `items`
+  étiquetés `new` / `improve` / `fix`), commitée sur develop avant `make release`. C'est elle
+  que montre la popup « Quoi de neuf ? » et la page `/nouveautes` ; sans entrée, pas de popup.
+  Rédiger pour les utilisateurs (ce qu'ils voient changer, sans détail technique), à partir des
+  commits depuis le dernier tag, et faire valider le texte par l'utilisateur.
 - Commit, push et release seulement à la demande de l'utilisateur. Les commandes SSH sur le
   serveur de prod, c'est l'utilisateur qui les lance.

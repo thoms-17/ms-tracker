@@ -22,3 +22,15 @@ frontend/dev-dist/
 
 # Notes locales (mots de passe de test…) : jamais commitées
 *.local.md
+
+# Artefact TypeScript (créé par tsc --noEmit)
+*.tsbuildinfo
+# Cache pytest
+.pytest_cache/
+# Variantes de .env (secrets) — seul le modèle est versionné
+.env.*
+!.env.example
+# Fichiers d'environnement locaux de Vite (.env.local…)
+*.local
+# Journaux
+*.log
