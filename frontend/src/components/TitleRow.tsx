@@ -1,6 +1,7 @@
 import { posterUrl } from "../api";
+import Poster from "./Poster";
 
-export interface RowItem {
+interface RowItem {
   key: string;
   title: string | null;
   year: string | null;
@@ -30,12 +31,8 @@ export default function TitleRow<T extends RowItem>({ title, items, onPick, onDi
           <div className="trending-card" key={it.key}>
             <button type="button" className="trending-pick" onClick={() => onPick(it)}
               title={hint?.(it) ?? `${it.title ?? ""}${it.year ? ` (${it.year})` : ""}`}>
-              {it.poster_path ? (
-                <img className="trending-poster" src={posterUrl(it.poster_path, true) ?? ""}
-                  alt={it.title ?? ""} loading="lazy" />
-              ) : (
-                <div className="trending-poster ph" />
-              )}
+              <Poster url={posterUrl(it.poster_path, true)} className="trending-poster" alt={it.title ?? ""}
+                empty="ph" emptyAs="div" lazy />
               {it.badge && <span className="podium-count">{it.badge}</span>}
               <span className="trending-name">{it.title}</span>
               {it.year && <span className="trending-year">{it.year}</span>}

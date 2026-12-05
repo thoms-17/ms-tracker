@@ -4,12 +4,12 @@ from __future__ import annotations
 import json
 import time
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 
 from src import db
 from src import enrich
 
-from .. import deps
+from ..deps import Uid
 from ..schemas import (CastMember, EpisodeStill, MovieCollection, MovieLink, PreviewEpisode,
                        PreviewSeason,
                        SeriesLink, TvPage,
@@ -20,7 +20,12 @@ from ..schemas import (CastMember, EpisodeStill, MovieCollection, MovieLink, Pre
 
 router = APIRouter(tags=["découverte"])
 
-Uid = Depends(deps.current_user_id)
+
+def _media(media: str) -> str:
+    """Type de titre TMDB lu dans le chemin : 'tv' ou 'movie', 400 sinon."""
+    if media not in ("tv", "movie"):
+        raise HTTPException(400, "media doit être 'tv' ou 'movie'")
+    return media
 
 
 def _key() -> str:
@@ -157,9 +162,7 @@ def track_series(tmdb_id: int, body: TrackRequest | None = None, user_id: int = 
 
 @router.get("/tmdb/{media}/{tmdb_id}/providers", response_model=WatchProviders)
 def watch_providers(media: str, tmdb_id: int):
-    if media not in ("tv", "movie"):
-        raise HTTPException(400, "media doit être 'tv' ou 'movie'")
-    return WatchProviders(**enrich.fetch_watch_providers(media, tmdb_id, _key()))
+    return WatchProviders(**enrich.fetch_watch_providers(_media(media), tmdb_id, _key()))
 
 
 @router.get("/tmdb/movie/{tmdb_id}", response_model=TmdbMoviePreview)
@@ -217,6 +220,4 @@ def recommendations(user_id: int = Uid):
 @router.post("/recommendations/{media}/{tmdb_id}/dismiss", status_code=204)
 def dismiss_recommendation(media: str, tmdb_id: int, user_id: int = Uid):
     """« Pas intéressé » : retire la suggestion, et le prochain calcul en tiendra compte."""
-    if media not in ("tv", "movie"):
-        raise HTTPException(400, "media doit être 'tv' ou 'movie'")
-    db.dismiss_recommendation(user_id, media, tmdb_id)
+    db.dismiss_recommendation(user_id, _media(media), tmdb_id)

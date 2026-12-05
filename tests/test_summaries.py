@@ -130,7 +130,7 @@ def test_a_favourite_episode_rewatched_alone_is_not_a_rewatch(client):
     assert summary(client, uuid)["rewatch"] is None
 
 
-def test_watch_time_and_overview(client):
+def test_watch_time(client):
     uuid = make_series(seasons={1: 2})            # épisodes de 40 min
     watch(uuid, 1, 1, ago(days=10))
     watch(uuid, 1, 1, ago(days=5))
@@ -146,19 +146,12 @@ def test_watch_time_and_overview(client):
     assert wt["total_label"] == "4 h · 50 min"
     assert wt["coverage"] == 2 / 3  # 3 titres vus, dont 2 à durée connue
 
-    assert client.get("/api/stats/overview").json() == {
-        "n_movies": 2, "n_episodes": 1, "n_series": 1, "total_rewatch": 1,
-        "span_start": iso(oldest), "span_end": iso(latest),
-    }
-
 
 def test_empty_account(client):
     assert client.get("/api/series").json() == []
     assert client.get("/api/movies").json() == []
     assert client.get("/api/upcoming").json() == []
     assert client.get("/api/stats/watch-time").json()["total_min"] == 0
-    overview = client.get("/api/stats/overview").json()
-    assert overview["n_episodes"] == 0 and overview["span_start"] is None
 
 
 def test_movies_are_listed_most_recently_seen_first(client):

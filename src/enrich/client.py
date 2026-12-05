@@ -18,25 +18,23 @@ def get_api_key() -> str | None:
     return os.environ.get("TMDB_API_KEY") or None
 
 
+def get_json(path: str, key: str, **params) -> dict | None:
+    """Appel GET à TMDB (`path` : « /tv/1399 »…). Renvoie le JSON de la réponse, ou None
+    si TMDB ne répond pas, répond autre chose que 200 ou renvoie un corps illisible :
+    chaque appelant décide alors de sa valeur de repli."""
+    try:
+        r = requests.get(f"{BASE}{path}", params={"api_key": key, **params}, timeout=10)
+        return r.json() if r.status_code == 200 else None
+    except requests.RequestException:  # inclut un JSON invalide
+        return None
+
+
 def find_by_external(key: str, external_id: str, source: str, media: str) -> dict | None:
     """Retrouve une fiche TMDB via un id externe (imdb_id / tvdb_id)."""
-    try:
-        r = requests.get(
-            f"{BASE}/find/{external_id}",
-            params={"api_key": key, "external_source": source},
-            timeout=10,
-        )
-        if r.status_code != 200:
-            return None
-        results = r.json().get(f"{media}_results", [])
-        return results[0] if results else None
-    except requests.RequestException:
-        return None
+    data = get_json(f"/find/{external_id}", key, external_source=source)
+    results = (data or {}).get(f"{media}_results", [])
+    return results[0] if results else None
 
 
 def details(key: str, tmdb_id: int, media: str) -> dict | None:
-    try:
-        r = requests.get(f"{BASE}/{media}/{tmdb_id}", params={"api_key": key}, timeout=10)
-        return r.json() if r.status_code == 200 else None
-    except requests.RequestException:
-        return None
+    return get_json(f"/{media}/{tmdb_id}", key)

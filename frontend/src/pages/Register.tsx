@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
+import { AuthCard, AuthMessage } from "../components/AuthCard";
 
 /** Inscription via lien d'invitation : /register/:token */
 export default function Register() {
@@ -29,32 +30,26 @@ export default function Register() {
   };
 
   // États : chargement / invitation invalide / succès / formulaire
-  const shell = (children: React.ReactNode) => (
-    <div className="login-wrap"><div className="login-card">{children}</div></div>
-  );
-
-  if (invite.isLoading) return shell(<p className="muted">Vérification de l'invitation…</p>);
+  if (invite.isLoading) return <AuthCard><p className="muted">Vérification de l'invitation…</p></AuthCard>;
 
   if (!invite.data?.valid) {
-    return shell(
-      <>
-        <h1 className="login-title">Invitation invalide</h1>
-        <p className="login-sub">Ce lien d'invitation est invalide ou a expiré.</p>
-        <Link to="/" className="btn login-submit" style={{ textAlign: "center" }}>Retour à l'accueil</Link>
-      </>,
+    return (
+      <AuthCard>
+        <AuthMessage title="Invitation invalide" action="Retour à l'accueil">
+          Ce lien d'invitation est invalide ou a expiré.
+        </AuthMessage>
+      </AuthCard>
     );
   }
 
   if (register.isSuccess) {
-    return shell(
-      <>
-        <h1 className="login-title">Vérifie ta boîte mail</h1>
-        <p className="login-sub">
+    return (
+      <AuthCard>
+        <AuthMessage title="Vérifie ta boîte mail" action="Retour à l'accueil">
           Compte créé. Un email de confirmation vient d'être envoyé à <strong>{emailValue}</strong>.
           Clique sur le lien (valable 24 h) pour activer ton compte.
-        </p>
-        <Link to="/" className="btn login-submit" style={{ textAlign: "center" }}>Retour à l'accueil</Link>
-      </>,
+        </AuthMessage>
+      </AuthCard>
     );
   }
 

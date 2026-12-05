@@ -106,34 +106,6 @@ def watch_minutes(user_id: int, episode_default: int, movie_default: int) -> dic
             "titles": ep_titles + mv_titles, "known": ep_known + mv_known}
 
 
-def overview(user_id: int) -> dict:
-    """Chiffres clés : titres vus, revisionnages, période couverte.
-
-    La période va du premier au dernier titre **découvert** : un revisionnage
-    récent d'un vieux film ne la prolonge pas.
-    """
-    episodes = ("FROM watches w JOIN episodes e ON e.id = w.episode_id "
-                "JOIN series s ON s.series_uuid = e.series_uuid WHERE s.user_id = ?")
-    movies = "FROM watches w JOIN movies m ON m.uuid = w.movie_uuid WHERE m.user_id = ?"
-    with connect() as conn:
-        n_episodes, ep_watches = conn.execute(
-            f"SELECT COUNT(DISTINCT e.id), COUNT(*) {episodes}", (user_id,)).fetchone()
-        n_movies, mv_watches = conn.execute(
-            f"SELECT COUNT(DISTINCT m.uuid), COUNT(*) {movies}", (user_id,)).fetchone()
-        # séries dont au moins un épisode régulier est vu
-        n_series = conn.execute(
-            f"SELECT COUNT(DISTINCT e.series_uuid) {episodes} "
-            "AND e.season_number != 0", (user_id,)).fetchone()[0]
-        span_start, span_end = conn.execute(
-            "SELECT MIN(first_watch), MAX(first_watch) FROM ("
-            f" SELECT MIN(w.watched_at) AS first_watch {episodes} GROUP BY e.id"
-            " UNION ALL"
-            f" SELECT MIN(w.watched_at) {movies} GROUP BY m.uuid)", (user_id, user_id)).fetchone()
-    return {"n_movies": n_movies, "n_episodes": n_episodes, "n_series": n_series,
-            "total_rewatch": (ep_watches - n_episodes) + (mv_watches - n_movies),
-            "span_start": span_start, "span_end": span_end}
-
-
 def watch_log(user_id: int, episode_default: int, movie_default: int) -> list[sqlite3.Row]:
     """Journal des visionnages de l'utilisateur, une ligne par visionnage.
 
@@ -237,16 +209,6 @@ def upcoming_episodes(user_id: int, since: str) -> list[sqlite3.Row]:
             "ORDER BY next_air_date, rowid",
             (user_id, since),
         )
-
-
-def image_coverage(user_id: int) -> dict:
-    has_poster = "poster_path IS NOT NULL AND poster_path != ''"
-    with connect() as conn:
-        s_tot, s_img = conn.execute(
-            f"SELECT COUNT(*), COALESCE(SUM({has_poster}), 0) FROM series WHERE user_id=?", (user_id,)).fetchone()
-        m_tot, m_img = conn.execute(
-            f"SELECT COUNT(*), COALESCE(SUM({has_poster}), 0) FROM movies WHERE user_id=?", (user_id,)).fetchone()
-    return {"s_total": s_tot, "s_img": s_img, "m_total": m_tot, "m_img": m_img}
 
 
 def recent_watches(user_id: int, limit: int = 20) -> list[dict]:

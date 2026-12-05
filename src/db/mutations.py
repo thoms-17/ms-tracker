@@ -6,6 +6,8 @@ ressource ciblée (anti-IDOR) : un id qui n'appartient pas à l'utilisateur lèv
 from __future__ import annotations
 
 import datetime as dt
+from contextlib import contextmanager
+from typing import Iterator
 
 from .connection import (NotOwned, connect, fmt, now, owns_episode, owns_movie,
                          owns_series)
@@ -15,6 +17,46 @@ _ADD_EPISODE_WATCH = "INSERT INTO watches(target_type,episode_id,watched_at) VAL
 # Dernier visionnage d'un épisode / d'un film (celui que retire « Enlever un visionnage »).
 _LAST_EPISODE_WATCH = "SELECT id FROM watches WHERE episode_id=? ORDER BY watched_at DESC, id DESC LIMIT 1"
 _LAST_MOVIE_WATCH = "SELECT id FROM watches WHERE movie_uuid=? ORDER BY watched_at DESC, id DESC LIMIT 1"
+
+
+@contextmanager
+def _owned(user_id: int, *, episode: int | None = None, series: str | None = None,
+           movie: str | None = None) -> Iterator:
+    """Connexion (voir `connect`) après avoir vérifié que la ressource visée appartient
+    à l'utilisateur : un épisode, une série ou un film. NotOwned sinon (anti-IDOR)."""
+    with connect() as conn:
+        if episode is not None:
+            ok = owns_episode(conn, episode, user_id)
+        elif series is not None:
+            ok = owns_series(conn, series, user_id)
+        else:
+            ok = owns_movie(conn, movie, user_id)
+        if not ok:
+            raise NotOwned()
+        yield conn
+
+
+def _insert_watches(conn, user_id: int, series_uuid: str, episodes_where: str, params: tuple,
+                    only_unwatched: bool) -> int:
+    """+1 visionnage, daté de maintenant, sur chaque épisode (alias `e`) qui répond à la
+    condition ; `only_unwatched` : seulement ceux qui n'en ont encore aucun. Recopie
+    ensuite ces visionnages chez les membres du groupe. Renvoie le nombre d'ajouts."""
+    since = last_watch_id(conn)
+    added = conn.execute(
+        "INSERT INTO watches(target_type,episode_id,watched_at) "
+        f"SELECT 'episode', e.id, ? FROM episodes e WHERE {episodes_where}"
+        + (" AND NOT EXISTS (SELECT 1 FROM watches w WHERE w.episode_id = e.id)" if only_unwatched else ""),
+        (now(), *params),
+    ).rowcount
+    share_new_watches(conn, user_id, series_uuid, since)
+    return added
+
+
+def _last_watch_of(episode: str) -> str:
+    """Sous-requête SQL : id du visionnage le plus récent de l'épisode `episode`
+    (expression SQL, ex. « e.id »)."""
+    return (f"(SELECT w.id FROM watches w WHERE w.episode_id = {episode}"
+            " ORDER BY w.watched_at DESC, w.id DESC LIMIT 1)")
 
 
 def _count(conn, where: str, params: tuple) -> int:
@@ -39,9 +81,7 @@ def add_episode_watch(user_id: int, episode_id: int, when: dt.datetime | None = 
     a changé depuis (un membre du groupe vient de cocher l'épisode, recopié ici), le
     clic est ignoré : « vu » est déjà vrai, et ajouter compterait un faux revisionnage.
     """
-    with connect() as conn:
-        if not owns_episode(conn, episode_id, user_id):
-            raise NotOwned()
+    with _owned(user_id, episode=episode_id) as conn:
         if expected is not None and _count(conn, "episode_id = ?", (episode_id,)) != expected:
             return
         since = last_watch_id(conn)
@@ -62,9 +102,7 @@ def catch_up_episode(user_id: int, episode_id: int) -> int:
 
     Renvoie le nombre d'épisodes nouvellement marqués.
     """
-    with connect() as conn:
-        if not owns_episode(conn, episode_id, user_id):
-            raise NotOwned()
+    with _owned(user_id, episode=episode_id) as conn:
         series_uuid, season, epnum = conn.execute(
             "SELECT series_uuid, season_number, episode_number FROM episodes WHERE id=?",
             (episode_id,),
@@ -78,15 +116,7 @@ def catch_up_episode(user_id: int, episode_id: int) -> int:
             targets = ("e.series_uuid=? AND e.season_number > 0"
                        " AND (e.season_number < ? OR (e.season_number = ? AND e.episode_number <= ?))")
             params = (series_uuid, season, season, epnum)
-        since = last_watch_id(conn)
-        added = conn.execute(
-            "INSERT INTO watches(target_type,episode_id,watched_at) "
-            f"SELECT 'episode', e.id, ? FROM episodes e WHERE {targets} "
-            "AND NOT EXISTS (SELECT 1 FROM watches w WHERE w.episode_id = e.id)",
-            (now(), *params),
-        ).rowcount
-        share_new_watches(conn, user_id, series_uuid, since)
-        return added
+        return _insert_watches(conn, user_id, series_uuid, targets, params, only_unwatched=True)
 
 
 def _untrack_if_unwatched(conn, series_uuid: str) -> bool:
@@ -114,9 +144,7 @@ def remove_last_episode_watch(user_id: int, episode_id: int) -> bool:
     """Retire le visionnage le plus récent (décrémente le compteur).
 
     Renvoie True si la série, faute de visionnage restant, a quitté le suivi."""
-    with connect() as conn:
-        if not owns_episode(conn, episode_id, user_id):
-            raise NotOwned()
+    with _owned(user_id, episode=episode_id) as conn:
         row = conn.execute(_LAST_EPISODE_WATCH, (episode_id,)).fetchone()
         if not row:
             return False
@@ -126,9 +154,7 @@ def remove_last_episode_watch(user_id: int, episode_id: int) -> bool:
 
 def set_episode_unwatched(user_id: int, episode_id: int) -> bool:
     """Efface tous les visionnages de l'épisode ; True si la série a quitté le suivi."""
-    with connect() as conn:
-        if not owns_episode(conn, episode_id, user_id):
-            raise NotOwned()
+    with _owned(user_id, episode=episode_id) as conn:
         conn.execute("DELETE FROM watches WHERE episode_id=?", (episode_id,))
         return _untrack_if_unwatched(conn, _series_of_episode(conn, episode_id))
 
@@ -141,18 +167,10 @@ def mark_season(user_id: int, series_uuid: str, season_number: int, watched: boo
     """Marque (fill : un visionnage si absent) ou démarque tous les épisodes d'une saison.
 
     Renvoie True si, après démarquage, la série a quitté le suivi."""
-    with connect() as conn:
-        if not owns_series(conn, series_uuid, user_id):
-            raise NotOwned()
+    with _owned(user_id, series=series_uuid) as conn:
         if watched:
-            since = last_watch_id(conn)
-            conn.execute(
-                "INSERT INTO watches(target_type,episode_id,watched_at) "
-                f"SELECT 'episode', e.id, ? FROM episodes e WHERE {_SEASON_EPISODES} "
-                "AND NOT EXISTS (SELECT 1 FROM watches w WHERE w.episode_id = e.id)",
-                (now(), series_uuid, season_number),
-            )
-            share_new_watches(conn, user_id, series_uuid, since)
+            _insert_watches(conn, user_id, series_uuid, _SEASON_EPISODES, (series_uuid, season_number),
+                            only_unwatched=True)
             return False
         conn.execute(
             f"DELETE FROM watches WHERE episode_id IN (SELECT e.id FROM episodes e WHERE {_SEASON_EPISODES})",
@@ -175,17 +193,9 @@ def mark_series(user_id: int, series_uuid: str) -> int:
     rien n'a pu être marqué (série pas encore diffusée) et que la série n'a aucun
     visionnage, elle quitte le suivi. Renvoie le nombre d'épisodes marqués.
     """
-    with connect() as conn:
-        if not owns_series(conn, series_uuid, user_id):
-            raise NotOwned()
-        since = last_watch_id(conn)
-        added = conn.execute(
-            "INSERT INTO watches(target_type,episode_id,watched_at) "
-            f"SELECT 'episode', e.id, ? FROM episodes e WHERE {_AIRED_REGULAR} "
-            "AND NOT EXISTS (SELECT 1 FROM watches w WHERE w.episode_id = e.id)",
-            (now(), series_uuid, dt.date.today().isoformat()),
-        ).rowcount
-        share_new_watches(conn, user_id, series_uuid, since)
+    with _owned(user_id, series=series_uuid) as conn:
+        added = _insert_watches(conn, user_id, series_uuid, _AIRED_REGULAR,
+                                (series_uuid, dt.date.today().isoformat()), only_unwatched=True)
         if not added:
             _untrack_if_unwatched(conn, series_uuid)
         return added
@@ -196,20 +206,12 @@ def rewatch_series(user_id: int, series_uuid: str, expected: int | None = None) 
 
     `expected` : nombre de visionnages complets affiché au clic ; ignoré s'il a changé
     entre-temps (cf. add_episode_watch). Renvoie le nombre d'épisodes concernés."""
-    with connect() as conn:
-        if not owns_series(conn, series_uuid, user_id):
-            raise NotOwned()
+    with _owned(user_id, series=series_uuid) as conn:
         if expected is not None and _passes(
                 conn, _AIRED_REGULAR, (series_uuid, dt.date.today().isoformat())) != expected:
             return 0
-        since = last_watch_id(conn)
-        added = conn.execute(
-            "INSERT INTO watches(target_type,episode_id,watched_at) "
-            f"SELECT 'episode', e.id, ? FROM episodes e WHERE {_AIRED_REGULAR}",
-            (now(), series_uuid, dt.date.today().isoformat()),
-        ).rowcount
-        share_new_watches(conn, user_id, series_uuid, since)
-        return added
+        return _insert_watches(conn, user_id, series_uuid, _AIRED_REGULAR,
+                               (series_uuid, dt.date.today().isoformat()), only_unwatched=False)
 
 
 def remove_series_watch(user_id: int, series_uuid: str) -> bool:
@@ -217,9 +219,7 @@ def remove_series_watch(user_id: int, series_uuid: str) -> bool:
     qui en compte le plus. Série revue en entier (tout à 2) → tout revient à 1 ;
     revisionnage commencé (S1 à 2, le reste à 1) → seul ce revisionnage est annulé.
     Les spéciaux ne sont pas touchés. Renvoie True si la série a quitté le suivi."""
-    with connect() as conn:
-        if not owns_series(conn, series_uuid, user_id):
-            raise NotOwned()
+    with _owned(user_id, series=series_uuid) as conn:
         conn.execute(
             """
             WITH c AS (
@@ -227,19 +227,15 @@ def remove_series_watch(user_id: int, series_uuid: str) -> bool:
               LEFT JOIN watches w ON w.episode_id = e.id
               WHERE e.series_uuid = ? AND e.season_number > 0 GROUP BY e.id
             )
-            DELETE FROM watches WHERE id IN (
-              SELECT (SELECT w.id FROM watches w WHERE w.episode_id = c.id
-                      ORDER BY w.watched_at DESC, w.id DESC LIMIT 1)
-              FROM c WHERE c.n > 0 AND c.n = (SELECT MAX(n) FROM c))
-            """, (series_uuid,))
+            DELETE FROM watches WHERE id IN ("""
+            f"SELECT {_last_watch_of('c.id')} FROM c WHERE c.n > 0 AND c.n = (SELECT MAX(n) FROM c))",
+            (series_uuid,))
         return _untrack_if_unwatched(conn, series_uuid)
 
 
 def set_series_unwatched(user_id: int, series_uuid: str) -> bool:
     """Efface tous les visionnages de la série (spéciaux compris) : elle quitte le suivi."""
-    with connect() as conn:
-        if not owns_series(conn, series_uuid, user_id):
-            raise NotOwned()
+    with _owned(user_id, series=series_uuid) as conn:
         conn.execute("DELETE FROM watches WHERE episode_id IN "
                      "(SELECT id FROM episodes WHERE series_uuid=?)", (series_uuid,))
         return _untrack_if_unwatched(conn, series_uuid)
@@ -251,31 +247,20 @@ def rewatch_season(user_id: int, series_uuid: str, season_number: int,
 
     `expected` : nombre de visionnages complets de la saison affiché au clic ; ignoré
     s'il a changé entre-temps (cf. add_episode_watch)."""
-    with connect() as conn:
-        if not owns_series(conn, series_uuid, user_id):
-            raise NotOwned()
+    with _owned(user_id, series=series_uuid) as conn:
         if expected is not None and _passes(conn, _SEASON_EPISODES, (series_uuid, season_number)) != expected:
             return
-        since = last_watch_id(conn)
-        conn.execute(
-            "INSERT INTO watches(target_type,episode_id,watched_at) "
-            f"SELECT 'episode', e.id, ? FROM episodes e WHERE {_SEASON_EPISODES}",
-            (now(), series_uuid, season_number),
-        )
-        share_new_watches(conn, user_id, series_uuid, since)
+        _insert_watches(conn, user_id, series_uuid, _SEASON_EPISODES, (series_uuid, season_number),
+                        only_unwatched=False)
 
 
 def remove_season_watch(user_id: int, series_uuid: str, season_number: int) -> bool:
     """Retire UN visionnage complet : le dernier watch de chaque épisode de la saison.
 
     Renvoie True si la série, faute de visionnage restant, a quitté le suivi."""
-    with connect() as conn:
-        if not owns_series(conn, series_uuid, user_id):
-            raise NotOwned()
+    with _owned(user_id, series=series_uuid) as conn:
         conn.execute(
-            "DELETE FROM watches WHERE id IN ("
-            "  SELECT (SELECT w.id FROM watches w WHERE w.episode_id = e.id"
-            "          ORDER BY w.watched_at DESC, w.id DESC LIMIT 1)"
+            f"DELETE FROM watches WHERE id IN (SELECT {_last_watch_of('e.id')}"
             f" FROM episodes e WHERE {_SEASON_EPISODES})",
             (series_uuid, season_number),
         )
@@ -286,9 +271,7 @@ def dismiss_rewatch(user_id: int, series_uuid: str) -> None:
     """Masque d'« En cours » le revisionnage de la série jusqu'au prochain visionnage.
 
     On note l'instant du retrait : tout épisode coché ensuite la fait réapparaître."""
-    with connect() as conn:
-        if not owns_series(conn, series_uuid, user_id):
-            raise NotOwned()
+    with _owned(user_id, series=series_uuid) as conn:
         conn.execute("UPDATE series SET rewatch_dismissed_at=? WHERE series_uuid=?", (now(), series_uuid))
 
 
@@ -302,9 +285,7 @@ def set_meta(user_id: int, key: str, value: str) -> None:
 
 
 def add_movie_watch(user_id: int, movie_uuid: str, when: dt.datetime | None = None) -> None:
-    with connect() as conn:
-        if not owns_movie(conn, movie_uuid, user_id):
-            raise NotOwned()
+    with _owned(user_id, movie=movie_uuid) as conn:
         conn.execute(
             "INSERT INTO watches(target_type,movie_uuid,watched_at) VALUES ('movie',?,?)",
             (movie_uuid, fmt(when) or now()),
@@ -312,16 +293,12 @@ def add_movie_watch(user_id: int, movie_uuid: str, when: dt.datetime | None = No
 
 
 def remove_last_movie_watch(user_id: int, movie_uuid: str) -> None:
-    with connect() as conn:
-        if not owns_movie(conn, movie_uuid, user_id):
-            raise NotOwned()
+    with _owned(user_id, movie=movie_uuid) as conn:
         row = conn.execute(_LAST_MOVIE_WATCH, (movie_uuid,)).fetchone()
         if row:
             conn.execute("DELETE FROM watches WHERE id=?", (row[0],))
 
 
 def set_movie_unwatched(user_id: int, movie_uuid: str) -> None:
-    with connect() as conn:
-        if not owns_movie(conn, movie_uuid, user_id):
-            raise NotOwned()
+    with _owned(user_id, movie=movie_uuid) as conn:
         conn.execute("DELETE FROM watches WHERE movie_uuid=?", (movie_uuid,))

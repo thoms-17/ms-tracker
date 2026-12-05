@@ -1,0 +1,49 @@
+# MS Tracker
+
+Suivi de séries et de films façon TV Time, pour un petit groupe d'amis (accès sur invitation).
+En ligne : https://ms-tracker.alwaysdata.net. Répondre en français.
+
+## Stack
+- **Back** : FastAPI + SQLite (WAL), Python. `api/` (app, `routers/`, `schemas.py`), `src/db/`
+  (schéma + migrations idempotentes dans `schema.py`, lancées par `init_db` au démarrage ;
+  `mutations.py`, `social.py`, `auth.py`…), `src/enrich/` (TMDB, avec un cache de 10 min).
+- **Front** : React + Vite + TypeScript + TanStack Query, PWA. `frontend/src/` : `pages/`,
+  `components/`, `api.ts` (tous les appels), `types.ts`, `watch.ts` (`useOptimisticWatch`),
+  `social.ts`. Styles dans `styles/` (base, components, pages, `mobile.css` ≤ 640px), style
+  « liquid glass ».
+
+## Commandes
+- `make dev` : uvicorn :8000 + Vite :5173, **sans auto-reload** (redémarrer après un changement Python).
+- `make test` : tests back (pytest).
+- Front : `cd frontend && ./node_modules/.bin/tsc --noEmit -p tsconfig.json && npm run build`
+  (puis supprimer `tsconfig.tsbuildinfo`).
+- `make release V=X.Y.Z` : fusion develop → prod, tag, push ; le tag déclenche le déploiement
+  GitHub Actions. Vérifier avec `/api/version`. Voir `DEPLOY.md`. Avant chaque release, ajouter
+  en tête de `frontend/src/changelog.ts` une entrée au numéro du tag (popup « Quoi de neuf ? »).
+
+## Modèle de données (essentiel)
+- Multi-utilisateur : chaque utilisateur a sa propre copie des séries et épisodes ; on les relie
+  entre comptes par `tmdb_id` + (saison, numéro).
+- Compteur de visionnages par épisode ou film. « Passage » = min des compteurs des épisodes
+  réguliers sortis + 1 (revisionnage).
+- **Groupes de visionnage** (`watch_groups`, `watch_group_members`) : un groupe par série et par
+  personne ; ce qu'un membre coche est recopié chez les membres actifs (pas de renvoi, seulement si
+  le destinataire ne l'a pas vu dans son passage en cours) ; décocher reste personnel ; pause
+  personnelle ; « Rattraper » = épisodes vus par au moins un autre membre.
+- Protection contre un écran pas à jour : le front envoie `expected` (le compteur affiché), et le
+  serveur ne fait rien si la valeur ne correspond plus.
+
+## Conventions UI
+- Boutons d'en-tête : `components/HeaderActions.tsx` (`MainAction`, `IconAction` avec `compact`,
+  `tone` et `badge`, `ConfirmIconAction`). Toute confirmation passe par `ConfirmModal`, jamais par
+  `window.confirm` ni par un « cliquer deux fois ».
+- Icônes dans `components/action-icons.tsx` ; avatars dans `components/Avatar.tsx`.
+- Onglet actif porté par l'URL (`?tab=`).
+
+## Règles
+- Ne jamais commiter de données perso : `data/*.db`, `data/backups/`, `tvtime-*.json`, `*.local.md`
+  (ignorés par git). Le dépôt est public : pas d'email, de mot de passe ni de nom de compte réel.
+- Comptes de test locaux : `data/comptes-test.local.md`.
+- Sauvegarder une base SQLite avec `sqlite3 db ".backup fichier"`, jamais `cp`.
+- Commit, push et release seulement à la demande de l'utilisateur. Les commandes SSH sur le
+  serveur de prod, c'est l'utilisateur qui les lance.

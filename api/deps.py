@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import os
 
-from fastapi import HTTPException, Request
+from fastapi import Depends, HTTPException, Request
 
 from src import db
 
@@ -37,3 +37,7 @@ def current_user_id(request: Request) -> int:
     if uid is None:
         raise HTTPException(status_code=401, detail="Non authentifié")
     return uid
+
+
+# Paramètre par défaut des routes authentifiées : `def route(..., user_id: int = Uid)`.
+Uid = Depends(current_user_id)

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
 import SearchBar from "../components/SearchBar";
 import Spinner from "../components/Spinner";
+import { useTrending } from "../queries";
 import TitleRow from "../components/TitleRow";
 import { signalerEchec } from "../toast";
 import type { Recommendation, Recommendations, TrendingItem } from "../types";
@@ -19,11 +20,7 @@ export default function Discover() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const recos = useQuery({ queryKey: CLE_RECOS, queryFn: api.recommendations });
-  const trending = useQuery({
-    queryKey: ["trending"],
-    queryFn: api.trending,
-    staleTime: 60 * 60 * 1000, // 1 h (aligné sur le cache back)
-  });
+  const trending = useTrending();
 
   // « Pas intéressé » : la suggestion disparaît tout de suite ; le serveur la retire
   // pour de bon et le prochain calcul en tient compte.

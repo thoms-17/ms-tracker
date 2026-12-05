@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, posterUrl } from "../api";
+import MaybeLink from "../components/MaybeLink";
+import Poster from "../components/Poster";
 import Spinner from "../components/Spinner";
 import { hours } from "../format";
 import type { SeriesSummary, StatsPeriod, StatsTitle } from "../types";
@@ -152,19 +153,11 @@ export default function Stats() {
             Commencées, sans visionnage depuis plus de trois mois — les plus avancées d'abord.
           </p>
           <div className="rank">
-            {delaissees.slice(0, 6).map((x) => {
-              const url = posterUrl(x.poster_path);
-              return (
-                <Link to={`/series/${x.uuid}`} className="rank-row" key={x.uuid}>
-                  {url ? <img className="rank-poster" src={url} alt="" /> : <span className="rank-poster" />}
-                  <span className="rank-main">
-                    <span className="rank-title">{x.title}</span>
-                    <span className="bar"><span style={{ width: `${x.completion * 100}%` }} /></span>
-                  </span>
-                  <span className="rank-value">{x.n_watched}/{x.n_episodes}</span>
-                </Link>
-              );
-            })}
+            {delaissees.slice(0, 6).map((x) => (
+              <RankRow key={x.uuid} to={`/series/${x.uuid}`} poster={x.poster_path} title={x.title}
+                value={`${x.n_watched}/${x.n_episodes}`}
+                bar={<span className="bar"><span style={{ width: `${x.completion * 100}%` }} /></span>} />
+            ))}
           </div>
         </section>
       )}
@@ -245,23 +238,26 @@ function Ranking({ items, value, share, link }: {
   const max = Math.max(...items.map(share), 1);
   return (
     <div className="rank">
-      {items.map((t) => {
-        const url = posterUrl(t.poster_path);
-        const to = link(t);
-        const row = (
-          <>
-            {url ? <img className="rank-poster" src={url} alt="" /> : <span className="rank-poster" />}
-            <span className="rank-main">
-              <span className="rank-title">{t.title}</span>
-              <span className="bars-track"><span className="bars-fill" style={{ width: `${(share(t) / max) * 100}%` }} /></span>
-            </span>
-            <span className="rank-value">{value(t)}</span>
-          </>
-        );
-        return to
-          ? <Link to={to} className="rank-row" key={t.uuid}>{row}</Link>
-          : <div className="rank-row" key={t.uuid}>{row}</div>;
-      })}
+      {items.map((t) => (
+        <RankRow key={t.uuid} to={link(t)} poster={t.poster_path} title={t.title} value={value(t)}
+          bar={<span className="bars-track"><span className="bars-fill" style={{ width: `${(share(t) / max) * 100}%` }} /></span>} />
+      ))}
     </div>
+  );
+}
+
+/** Ligne d'un classement : affiche, titre et barre, puis valeur en clair. */
+function RankRow({ to, poster, title, bar, value }: {
+  to: string | null; poster: string | null; title: string | null; bar: ReactNode; value: string;
+}) {
+  return (
+    <MaybeLink to={to} className="rank-row">
+      <Poster url={posterUrl(poster)} className="rank-poster" />
+      <span className="rank-main">
+        <span className="rank-title">{title}</span>
+        {bar}
+      </span>
+      <span className="rank-value">{value}</span>
+    </MaybeLink>
   );
 }

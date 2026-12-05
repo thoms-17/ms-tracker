@@ -1,7 +1,7 @@
 // Types alignés sur les schémas Pydantic de l'API (api/schemas.py).
 // (À terme, on pourra les générer automatiquement depuis /openapi.json.)
 
-export interface NextEpisode {
+interface NextEpisode {
   season: number;
   number: number;
   name: string | null;
@@ -10,7 +10,7 @@ export interface NextEpisode {
 }
 
 /** Revisionnage en cours : passage n°pass_number, watched/total épisodes revus. */
-export interface Rewatch {
+interface Rewatch {
   pass_number: number;
   watched: number;
   total: number;
@@ -300,7 +300,7 @@ export interface Person {
 }
 
 /** Un autre membre (ou invité) d'un groupe de visionnage. */
-export interface GroupMember {
+interface GroupMember {
   user_id: number;
   username: string;
   status: "pending" | "accepted";

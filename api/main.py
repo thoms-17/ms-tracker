@@ -23,7 +23,6 @@ except ModuleNotFoundError:
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
 
 from src import db
 
@@ -104,6 +103,12 @@ app.include_router(social.router, prefix="/api")
 def _not_owned(request: Request, exc: db.NotOwned):
     # Ressource inexistante pour le user courant : 404 (on ne révèle pas celle d'un autre).
     return JSONResponse(status_code=404, content={"detail": "Ressource introuvable"})
+
+
+@app.exception_handler(db.SocialError)
+def _social_refused(request: Request, exc: db.SocialError):
+    # Demande d'ami ou de groupe impossible : message affichable tel quel par le front.
+    return JSONResponse(status_code=exc.status, content={"detail": str(exc)})
 
 
 @app.get("/api/health")

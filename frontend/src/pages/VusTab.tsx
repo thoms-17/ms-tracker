@@ -3,6 +3,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api, posterUrl } from "../api";
 import Historique from "../components/Historique";
+import MaybeLink from "../components/MaybeLink";
+import Poster from "../components/Poster";
 import WatchControl from "../components/WatchControl";
 import { monthYear } from "../format";
 import type { MovieItem } from "../types";
@@ -139,6 +141,9 @@ function itemLink(it: Item): string | null {
   return it.tmdbId ? `/tmdb/movie/${it.tmdbId}` : null;
 }
 
+/** Titre affiché : les films portent leur année. */
+const itemTitle = (it: Item) => it.title + (it.kind === "movie" && it.year ? ` (${it.year})` : "");
+
 /** Mutation optimiste sur le compteur d'un film de la liste (voir useOptimisticWatch). */
 function useMovieWatch(uuid: string, calc: (n: number) => number, mutationFn: () => Promise<unknown>) {
   return useOptimisticWatch<MovieItem[]>({
@@ -174,29 +179,18 @@ function Badge({ times }: { times: number }) {
 
 /** Vignette du bandeau « Tes plus revus » : affiche et nombre de visionnages. */
 function PodiumCard({ it }: { it: Item }) {
-  const url = posterUrl(it.poster);
-  const link = itemLink(it);
-  const body = (
-    <>
-      {url ? <img className="podium-poster" src={url} alt="" /> : <span className="podium-poster" />}
+  return (
+    <MaybeLink to={itemLink(it)} className="podium-card">
+      <Poster url={posterUrl(it.poster)} className="podium-poster" />
       <span className="podium-count">vu ×{it.times}</span>
       <span className="podium-title">{it.title}</span>
-    </>
+    </MaybeLink>
   );
-  return link
-    ? <Link to={link} className="podium-card">{body}</Link>
-    : <div className="podium-card">{body}</div>;
 }
 
 function VusCard({ it }: { it: Item }) {
-  const url = posterUrl(it.poster);
   const link = itemLink(it);
-  const poster = url ? (
-    <img className="poster" src={url} alt={it.title} />
-  ) : (
-    <div className="poster" />
-  );
-  const title = it.title + (it.kind === "movie" && it.year ? ` (${it.year})` : "");
+  const poster = <Poster url={posterUrl(it.poster)} className="poster" alt={it.title} emptyAs="div" />;
   return (
     <div className="card">
       <div className="poster-wrap">
@@ -207,7 +201,7 @@ function VusCard({ it }: { it: Item }) {
           </div>
         )}
       </div>
-      {link ? <Link to={link} className="title">{title}</Link> : <span className="title">{title}</span>}
+      <MaybeLink to={link} className="title" as="span">{itemTitle(it)}</MaybeLink>
       {it.kind === "series" && (
         <span className="sub">
           <Badge times={it.times} />
@@ -219,21 +213,14 @@ function VusCard({ it }: { it: Item }) {
 }
 
 function VusRow({ it }: { it: Item }) {
-  const url = posterUrl(it.poster);
-  const link = itemLink(it);
-  const dateLabel = monthYear(it.date);
-  const title = it.title + (it.kind === "movie" && it.year ? ` (${it.year})` : "");
-  const main = (
-    <>
-      {url ? <img className="thumb" src={url} alt="" /> : <span className="thumb ph" />}
-      <span className="row-title">{title}</span>
-    </>
-  );
   return (
     <div className="list-row">
-      {link ? <Link to={link} className="row-main">{main}</Link> : <span className="row-main">{main}</span>}
+      <MaybeLink to={itemLink(it)} className="row-main" as="span">
+        <Poster url={posterUrl(it.poster)} className="thumb" empty="ph" />
+        <span className="row-title">{itemTitle(it)}</span>
+      </MaybeLink>
       {it.kind === "series" ? <Badge times={it.times} /> : <MovieWatch uuid={it.uuid} count={it.times} />}
-      <span className="row-date">{dateLabel}</span>
+      <span className="row-date">{monthYear(it.date)}</span>
     </div>
   );
 }

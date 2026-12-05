@@ -1,7 +1,8 @@
-import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api, posterUrl } from "../api";
 import { episodeCode, relativeDay } from "../format";
+import MaybeLink from "./MaybeLink";
+import Poster from "./Poster";
 import Spinner from "./Spinner";
 
 /**
@@ -19,16 +20,12 @@ export default function Historique() {
   return (
     <div className="histo">
       {items.map((h, i) => {
-        const url = posterUrl(h.poster_path);
         const cible = h.kind === "episode" && h.uuid ? `/series/${h.uuid}` : null;
         const num = h.season !== null && h.number !== null ? episodeCode(h.season, h.number) : null;
-        const ligne = (
-          <>
-            {url ? (
-              <img className="histo-poster" src={url} alt="" loading="lazy" />
-            ) : (
-              <span className="histo-poster ph" />
-            )}
+        // Les séries mènent à leur fiche ; les films n'ont pas de page dédiée.
+        return (
+          <MaybeLink className="histo-ligne" key={i} to={cible}>
+            <Poster url={posterUrl(h.poster_path)} className="histo-poster" empty="ph" lazy />
             <span className="histo-texte">
               <span className="histo-titre">{h.title}</span>
               {num ? (
@@ -41,13 +38,7 @@ export default function Historique() {
               )}
             </span>
             <span className="histo-date muted">{relativeDay(h.watched_at)}</span>
-          </>
-        );
-        // Les séries mènent à leur fiche ; les films n'ont pas de page dédiée.
-        return cible ? (
-          <Link className="histo-ligne" key={i} to={cible}>{ligne}</Link>
-        ) : (
-          <div className="histo-ligne" key={i}>{ligne}</div>
+          </MaybeLink>
         );
       })}
     </div>

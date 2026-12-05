@@ -1,14 +1,14 @@
-import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api, posterUrl } from "../api";
-import BackLink from "../components/BackLink";
 import HeaderActions, { ConfirmIconAction, IconAction, MainAction } from "../components/HeaderActions";
+import MediaHeader from "../components/MediaHeader";
 import { IconMinus, IconRepeat, IconTrash } from "../components/action-icons";
 import Spinner from "../components/Spinner";
-import { Backdrop, CastRow, Facts, Synopsis, TrailerLink, duree } from "../components/TmdbExtras";
+import { CastRow, Facts, Synopsis, TrailerLink, duree } from "../components/TmdbExtras";
 import TitleRow from "../components/TitleRow";
 import { frDate } from "../format";
+import { useScrollTopOn } from "../hooks";
 import type { MovieLink, TmdbMoviePreview } from "../types";
 import { useOptimisticWatch } from "../watch";
 import WatchProviders from "../components/WatchProviders";
@@ -24,8 +24,7 @@ export default function MoviePreview() {
 
   const prev = useQuery({ queryKey: ["moviePreview", id], queryFn: () => api.moviePreview(id) });
 
-  // D'un film de la saga à l'autre, c'est la même page : on remonte en haut.
-  useEffect(() => { window.scrollTo(0, 0); }, [id]);
+  useScrollTopOn(id);
 
   const uuid = prev.data?.uuid;
   const compteur = (delta: number) => (m: TmdbMoviePreview) =>
@@ -66,19 +65,13 @@ export default function MoviePreview() {
 
   return (
     <div className="media-page">
-      <Backdrop path={m.backdrop_path} />
-      <BackLink />
-      <div className="detail-head">
-        {url && <img className="detail-poster" src={url} alt={m.title ?? ""} />}
-        <div className="detail-meta">
+      <MediaHeader backdrop={m.backdrop_path} poster={url} title={m.title ?? ""}
+        meta={<>
           <h2>{m.title} {m.year ? <span className="muted">({m.year})</span> : null}</h2>
           <Facts tagline={m.tagline} infos={infos} score={m.vote_average} votes={m.vote_count}
             people={m.directors.length ? `Réalisé par ${m.directors.join(", ")}` : null} />
-
-        </div>
-        {/* Actions et plateformes : sous le texte à côté de l'affiche sur ordinateur,
-            sur toute la largeur sous l'affiche sur mobile (cf. detail.css) */}
-        <div className="detail-actions">
+        </>}
+        actions={<>
           <HeaderActions main={m.watched_count > 0 ? (
             <MainAction done label={m.watched_count > 1 ? `Vu ${m.watched_count} fois` : "Vu"} />
           ) : (
@@ -101,8 +94,7 @@ export default function MoviePreview() {
             <TrailerLink youtubeKey={m.trailer_key} />
           </HeaderActions>
           <WatchProviders media="movie" tmdbId={id} />
-        </div>
-      </div>
+        </>} />
 
       <Synopsis text={m.overview} />
       <CastRow cast={m.cast} />

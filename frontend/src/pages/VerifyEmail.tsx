@@ -1,6 +1,7 @@
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
+import { AuthCard, AuthMessage } from "../components/AuthCard";
 
 /** Vérification d'email via lien reçu par mail : /verify/:token */
 export default function VerifyEmail() {
@@ -16,26 +17,18 @@ export default function VerifyEmail() {
   });
 
   return (
-    <div className="login-wrap">
-      <div className="login-card">
-        {verify.isLoading && <p className="muted">Vérification en cours…</p>}
-        {verify.isError && (
-          <>
-            <h1 className="login-title">Lien invalide</h1>
-            <p className="login-sub">Ce lien de vérification est invalide ou a expiré.</p>
-            <Link to="/" className="btn login-submit" style={{ textAlign: "center" }}>Retour à l'accueil</Link>
-          </>
-        )}
-        {verify.isSuccess && (
-          <>
-            <h1 className="login-title">Email vérifié</h1>
-            <p className="login-sub">
-              Ton compte <strong>{verify.data.username}</strong> est activé. Tu peux maintenant te connecter.
-            </p>
-            <Link to="/" className="btn primary login-submit" style={{ textAlign: "center" }}>Se connecter</Link>
-          </>
-        )}
-      </div>
-    </div>
+    <AuthCard>
+      {verify.isLoading && <p className="muted">Vérification en cours…</p>}
+      {verify.isError && (
+        <AuthMessage title="Lien invalide" action="Retour à l'accueil">
+          Ce lien de vérification est invalide ou a expiré.
+        </AuthMessage>
+      )}
+      {verify.isSuccess && (
+        <AuthMessage title="Email vérifié" action="Se connecter" primary>
+          Ton compte <strong>{verify.data.username}</strong> est activé. Tu peux maintenant te connecter.
+        </AuthMessage>
+      )}
+    </AuthCard>
   );
 }

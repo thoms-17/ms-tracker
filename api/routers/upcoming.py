@@ -3,16 +3,14 @@ from __future__ import annotations
 
 import datetime as dt
 
-from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi import APIRouter, BackgroundTasks
 
 from src import db, enrich, reco
 
-from .. import deps
+from ..deps import Uid
 from ..schemas import SyncResult, UpcomingItem
 
 router = APIRouter(tags=["prochainement"])
-
-Uid = Depends(deps.current_user_id)
 
 # État du job de synchro, une entrée par utilisateur (un seul job à la fois par user).
 _jobs: dict[int, dict] = {}

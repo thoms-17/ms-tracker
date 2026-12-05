@@ -1,19 +1,19 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
+import Modal from "../components/Modal";
 
 /** Modale de connexion (avec « mot de passe oublié »), ouverte depuis la vitrine publique. */
 export default function Login({ onClose }: { onClose: () => void }) {
   const [mode, setMode] = useState<"login" | "forgot">("login");
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="login-card" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="modal-close" onClick={onClose} aria-label="Fermer">×</button>
-        {mode === "login"
-          ? <LoginForm onForgot={() => setMode("forgot")} />
-          : <ForgotForm onBack={() => setMode("login")} />}
-      </div>
-    </div>
+    // Pas de fermeture au défilement : l'ouverture du clavier mobile fait défiler la page.
+    <Modal onClose={onClose} layerClassName="modal-overlay" className="login-card" closeOnScroll={false}>
+      <button type="button" className="modal-close" onClick={onClose} aria-label="Fermer">×</button>
+      {mode === "login"
+        ? <LoginForm onForgot={() => setMode("forgot")} />
+        : <ForgotForm onBack={() => setMode("login")} />}
+    </Modal>
   );
 }
 

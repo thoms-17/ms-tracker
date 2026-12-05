@@ -7,6 +7,7 @@ import { refreshAfterWatch } from "../refresh";
 import { useOptimisticWatch } from "../watch";
 import type { SeriesSummary } from "../types";
 import ConfirmModal from "./ConfirmModal";
+import Poster from "./Poster";
 
 /** La série après un épisode de plus : du passage en cours (revisionnage) ou de la série. */
 function avancer(s: SeriesSummary, revisionnage: boolean): SeriesSummary {
@@ -60,7 +61,7 @@ export default function SeriesCard({ s, showNext, onComplete }: {
     <div className="card">
       <div className="poster-wrap">
         <Link to={`/series/${s.uuid}`}>
-          {url ? <img className="poster" src={url} alt={s.title} /> : <div className="poster" />}
+          <Poster url={url} className="poster" alt={s.title} emptyAs="div" />
           {showNext && s.new_episode && <span className="new-badge">Nouvel épisode</span>}
           {rw && <span className="new-badge rewatch-badge">Revisionnage · {rw.pass_number}e</span>}
           {avec.length > 0 && <span className="new-badge shared-badge">Avec {avec.join(", ")}</span>}

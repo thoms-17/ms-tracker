@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api } from "../api";
+import { useMe } from "../queries";
 import { useSocial, useSocialAction } from "../social";
 import type { ShareGroup } from "../types";
 import { IconAction } from "./HeaderActions";
@@ -33,7 +34,7 @@ export default function ShareButton({ tmdbId }: { tmdbId: number }) {
 
 function ShareModal({ tmdbId, groups, onClose }: { tmdbId: number; groups: ShareGroup[]; onClose: () => void }) {
   const social = useSocial();
-  const me = useQuery({ queryKey: ["me"], queryFn: api.me });
+  const me = useMe();
   const invite = useSocialAction((friendId: number) => api.inviteToShare(tmdbId, friendId),
     "Échec — invitation non envoyée");
   const cancel = useSocialAction(({ g, user }: { g: number; user: number }) => api.cancelInvite(g, user),

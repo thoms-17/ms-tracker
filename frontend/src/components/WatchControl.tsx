@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useCloseOnScroll } from "../hooks";
+import { useCloseOnScroll, useEscape } from "../hooks";
 
 /**
  * Bouton rond de visionnage — partagé par épisodes, saisons et films.
@@ -117,12 +117,7 @@ function WatchMenu({ anchor, onClose, children }: {
     };
   }, [anchor]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
+  useEscape(onClose);
   useCloseOnScroll(onClose);
 
   return createPortal(

@@ -5,18 +5,24 @@ import { api, posterUrl } from "../api";
 import CatchUpModal from "../components/CatchUpModal";
 import EpisodeStill from "../components/EpisodeStill";
 import MarkAllButton from "../components/MarkAllButton";
+import { episodesAvant, type EpisodePos } from "../episodes";
 import { episodeCode } from "../format";
+import { useScrollTopOn } from "../hooks";
 import { refreshAfterWatch } from "../refresh";
 import { signalerEchec } from "../toast";
-import BackLink from "../components/BackLink";
 import { SeriesBottom, SeriesFacts, useTvPage } from "../components/SeriesExtras";
 import HeaderActions from "../components/HeaderActions";
+import MediaHeader from "../components/MediaHeader";
 import ShareButton from "../components/ShareButton";
 import Spinner from "../components/Spinner";
-import { Backdrop, Synopsis, TrailerLink } from "../components/TmdbExtras";
+import { Synopsis, TrailerLink } from "../components/TmdbExtras";
 import WatchControl from "../components/WatchControl";
 import WatchProviders from "../components/WatchProviders";
 import type { PreviewSeason, SeriesDetail } from "../types";
+
+/** Position de chaque épisode de l'aperçu, saison par saison. */
+const positions = (seasons: PreviewSeason[]): EpisodePos[] =>
+  seasons.flatMap((s) => s.episodes.map((e) => ({ season: s.season_number, number: e.episode_number })));
 
 /**
  * Transmet au détail les miniatures déjà chargées par l'aperçu (même numérotation
@@ -44,8 +50,7 @@ export default function SeriesPreview() {
   const prev = useQuery({ queryKey: ["tvPreview", id], queryFn: () => api.tvPreview(id) });
   const page = useTvPage(id);
 
-  // D'une série similaire à l'autre, c'est la même page : on remonte en haut.
-  useEffect(() => { window.scrollTo(0, 0); }, [id]);
+  useScrollTopOn(id);
 
   // Épisode cliqué alors que des épisodes le précèdent : on demande s'il faut les rattraper.
   const [ask, setAsk] = useState<{ season: number; number: number; avant: number; saisons: number } | null>(null);
@@ -83,12 +88,7 @@ export default function SeriesPreview() {
   const cocher = (mark: { season: number; number: number; catchUp?: boolean }) => {
     const ids = [`${mark.season}-${mark.number}`];
     if (mark.catchUp && prev.data) {
-      for (const se of prev.data.seasons) {
-        if (se.season_number === 0 || se.season_number > mark.season) continue;
-        for (const e of se.episodes) {
-          if (se.season_number < mark.season || e.episode_number < mark.number) ids.push(`${se.season_number}-${e.episode_number}`);
-        }
-      }
+      for (const e of episodesAvant(positions(prev.data.seasons), (x) => x, mark).avant) ids.push(`${e.season}-${e.number}`);
     }
     setCoches(new Set(ids));
     track.mutate(mark);
@@ -113,37 +113,28 @@ export default function SeriesPreview() {
    * Un spécial (saison 0) ne rattrape rien.
    */
   const onPick = (season: number, number: number) => {
-    if (season === 0) return cocher({ season, number });
-    const avant = p.seasons.filter((s) => s.season_number !== 0 && s.season_number <= season)
-      .flatMap((s) => s.episodes.map((e) => ({ s: s.season_number, n: e.episode_number })))
-      .filter((e) => e.s < season || e.n < number);
+    const { avant, saisons } = episodesAvant(positions(p.seasons), (x) => x, { season, number });
     if (avant.length === 0) return cocher({ season, number });
-    setAsk({ season, number, avant: avant.length, saisons: new Set(avant.filter((e) => e.s < season).map((e) => e.s)).size });
+    setAsk({ season, number, avant: avant.length, saisons });
   };
 
   return (
     <div className="media-page">
-      <Backdrop path={page.data?.backdrop_path ?? null} />
-      <BackLink />
-      <div className="detail-head">
-        {url && <img className="detail-poster" src={url} alt={p.title ?? ""} />}
-        <div className="detail-meta">
+      <MediaHeader backdrop={page.data?.backdrop_path ?? null} poster={url} title={p.title ?? ""}
+        meta={<>
           <h2>{p.title}</h2>
           <SeriesFacts page={page.data}
             extra={`${p.n_seasons} saison${p.n_seasons > 1 ? "s" : ""} · ${p.n_episodes} épisodes`} />
           <p className="muted media-infos">Pas encore dans ton suivi</p>
-        </div>
-        {/* Actions et plateformes : sous le texte à côté de l'affiche sur ordinateur,
-            sur toute la largeur sous l'affiche sur mobile (cf. detail.css) */}
-        <div className="detail-actions">
+        </>}
+        actions={<>
           <HeaderActions>
             <MarkAllButton title={p.title ?? "cette série"} pending={track.isPending} onConfirm={() => track.mutate("all")} />
             <ShareButton tmdbId={id} />
             <TrailerLink youtubeKey={page.data?.trailer_key ?? null} />
           </HeaderActions>
           <WatchProviders media="tv" tmdbId={id} />
-        </div>
-      </div>
+        </>} />
 
       <Synopsis text={p.overview} folded />
 

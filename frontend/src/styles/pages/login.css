@@ -31,3 +31,4 @@
   color: var(--muted); font-size: 13px; text-align: center; width: 100%;
 }
 .link-btn:hover { color: var(--text); text-decoration: underline; }
+.login-link { text-align: center; }

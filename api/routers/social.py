@@ -1,21 +1,15 @@
 """Amis et visionnage partagé (groupes de visionnage, un par série)."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter
 
 from src import db, enrich
 
-from .. import deps
+from ..deps import Uid
 from ..schemas import (AlignResult, FriendRequest, ShareGroup, ShareRequest, Social,
                        StatusResult)
 
 router = APIRouter(tags=["amis"])
-
-Uid = Depends(deps.current_user_id)
-
-
-def _refused(e: db.SocialError) -> HTTPException:
-    return HTTPException(e.status, str(e))
 
 
 @router.get("/friends", response_model=Social)
@@ -27,10 +21,7 @@ def overview(user_id: int = Uid):
 @router.post("/friends", response_model=StatusResult)
 def request_friend(body: FriendRequest, user_id: int = Uid):
     """Demande d'ami par pseudo exact ; vaut acceptation si l'autre l'avait déjà demandé."""
-    try:
-        return StatusResult(status=db.request_friend(user_id, body.username))
-    except db.SocialError as e:
-        raise _refused(e)
+    return StatusResult(status=db.request_friend(user_id, body.username))
 
 
 @router.post("/friends/{other_id}/accept", status_code=204)
@@ -59,19 +50,13 @@ def invite(body: ShareRequest, user_id: int = Uid):
         key = enrich.get_api_key()
         meta = enrich.fetch_tv_meta(body.tmdb_id, key) if key else {}
         title, poster = meta.get("title"), meta.get("poster_path")
-    try:
-        return StatusResult(status=db.invite_to_share(user_id, body.tmdb_id, body.friend_id, title, poster))
-    except db.SocialError as e:
-        raise _refused(e)
+    return StatusResult(status=db.invite_to_share(user_id, body.tmdb_id, body.friend_id, title, poster))
 
 
 @router.post("/shares/{share_id}/accept", response_model=AlignResult)
 def accept_share(share_id: int, align: bool = False, user_id: int = Uid):
     """Rejoint le groupe ; `align=true` : se met en même temps au niveau du groupe."""
-    try:
-        return AlignResult(added=db.accept_share(user_id, share_id, align))
-    except db.SocialError as e:
-        raise _refused(e)
+    return AlignResult(added=db.accept_share(user_id, share_id, align))
 
 
 @router.post("/shares/{share_id}/align", response_model=AlignResult)

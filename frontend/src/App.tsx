@@ -1,8 +1,9 @@
 import { useEffect } from "react";
 import { Link, Route, Routes } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, ApiError } from "./api";
+import { useQueryClient } from "@tanstack/react-query";
+import { ApiError } from "./api";
 import { clearPersistedCache } from "./persist";
+import { useMe } from "./queries";
 import AutoSync from "./components/AutoSync";
 import BottomNav from "./components/BottomNav";
 import OfflineGate from "./components/OfflineGate";
@@ -10,6 +11,7 @@ import SearchBar from "./components/SearchBar";
 import Spinner from "./components/Spinner";
 import Toast from "./components/Toast";
 import UserMenu from "./components/UserMenu";
+import { NewsButton, NewsPopup } from "./components/News";
 import Landing from "./pages/Landing";
 import Register from "./pages/Register";
 import VerifyEmail from "./pages/VerifyEmail";
@@ -19,20 +21,11 @@ import SeriesDetail from "./pages/SeriesDetail";
 import SeriesPreview from "./pages/SeriesPreview";
 import MoviePreview from "./pages/MoviePreview";
 import Friends from "./pages/Friends";
+import Nouveautes from "./pages/Nouveautes";
 
 export default function App() {
   const qc = useQueryClient();
-  const me = useQuery({
-    queryKey: ["me"],
-    queryFn: api.me,
-    staleTime: Infinity,
-    // Au réveil de la PWA (iOS), la 1re requête part souvent avant que le réseau
-    // soit prêt. Un échec réseau ne veut pas dire « déconnecté » : on réessaie.
-    // Seul un 401 est une vraie fin de session → inutile d'insister.
-    retry: (failureCount, error) =>
-      !(error instanceof ApiError && error.status === 401) && failureCount < 3,
-    retryDelay: (n) => Math.min(1000 * 2 ** n, 5000),
-  });
+  const me = useMe();
 
   // Session expirée en cours d'usage (401 sur une requête) → repasse au login.
   // On efface aussi la copie locale : plus de session valide, plus de raison de
@@ -69,7 +62,10 @@ export default function App() {
       <header>
         <Link to="/"><h1>MS Tracker</h1></Link>
         <SearchBar />
-        <UserMenu username={me.data.username} />
+        <div className="header-end">
+          <NewsButton username={me.data.username} />
+          <UserMenu username={me.data.username} />
+        </div>
       </header>
       <main>
         <Routes>
@@ -78,10 +74,12 @@ export default function App() {
           <Route path="/tmdb/tv/:tmdbId" element={<SeriesPreview />} />
           <Route path="/tmdb/movie/:tmdbId" element={<MoviePreview />} />
           <Route path="/amis" element={<Friends />} />
+          <Route path="/nouveautes" element={<Nouveautes username={me.data.username} />} />
         </Routes>
       </main>
       <BottomNav />
       <Toast />
+      <NewsPopup username={me.data.username} />
       <AutoSync />
     </>
   );

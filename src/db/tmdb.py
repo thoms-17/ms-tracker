@@ -14,7 +14,6 @@ import uuid as uuidlib
 from .. import enrich
 from .connection import connect, now
 from .mutations import set_meta
-from .queries import image_coverage
 
 
 def _genres_json(genre_ids: list[int] | None) -> str | None:
@@ -213,7 +212,7 @@ def sync_updates(user_id: int, key: str, progress=None) -> dict:
     return {"checked": len(rows), "series_with_new": len(to_refresh), "episodes_added": added}
 
 
-def sync_images(user_id: int, key: str, progress=None) -> dict:
+def sync_images(user_id: int, key: str, progress=None) -> None:
     """Récupère les affiches (poster_path) manquantes via TMDB, pour l'utilisateur. Idempotent."""
     with connect() as conn:
         missing = [
@@ -235,7 +234,6 @@ def sync_images(user_id: int, key: str, progress=None) -> dict:
                 done += 1
                 if progress:
                     progress(done / total, title)
-    return image_coverage(user_id)
 
 
 def sync_genres(user_id: int, key: str, progress=None) -> int:

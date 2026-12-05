@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
@@ -7,7 +6,8 @@ import SearchBar from "../components/SearchBar";
 import SeriesCard from "../components/SeriesCard";
 import Spinner from "../components/Spinner";
 import { enCours } from "../enCours";
-import { DEFAULT_TAB, tabFromParam, type Tab } from "../tabs";
+import { useConfetti } from "../hooks";
+import { DEFAULT_TAB, TABS, tabFromParam, type Tab } from "../tabs";
 import Discover from "./Discover";
 import Prochainement from "./Prochainement";
 import Stats from "./Stats";
@@ -23,12 +23,7 @@ export default function Suivi() {
 
   // Confettis « série terminée » : montés ici (le parent survit à la carte, qui quitte
   // la liste « En cours » une fois complétée) et rendus dans un portail sur <body>.
-  const [confetti, setConfetti] = useState(false);
-  const celebrate = () => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    setConfetti(true);
-    setTimeout(() => setConfetti(false), 4000);
-  };
+  const [confetti, celebrate] = useConfetti();
 
   if (series.isLoading || movies.isLoading) return <Spinner />;
   if (series.error) return <p className="muted">Erreur API — le back FastAPI est-il lancé (port 8000) ?</p>;
@@ -43,26 +38,21 @@ export default function Suivi() {
   // Ce qu'on regarde en ce moment d'abord, le reste replié en dessous.
   const { recent, stale } = enCours(all);
   const completed = all.filter((s) => s.completion >= 1);
+  // Compteur affiché à côté du libellé de certains onglets
+  const compteurs: Partial<Record<Tab, string>> = {
+    encours: `(${recent.length + stale.length})`,
+    vus: `(${completed.length} séries + films)`,
+  };
 
   return (
     <>
       {confetti && <Confetti />}
       <div className="tabs">
-        <button className={tab === "encours" ? "active" : ""} onClick={() => setTab("encours")}>
-          En cours ({recent.length + stale.length})
-        </button>
-        <button className={tab === "vus" ? "active" : ""} onClick={() => setTab("vus")}>
-          Vus ({completed.length} séries + films)
-        </button>
-        <button className={tab === "prochainement" ? "active" : ""} onClick={() => setTab("prochainement")}>
-          Prochainement
-        </button>
-        <button className={tab === "stats" ? "active" : ""} onClick={() => setTab("stats")}>
-          Stats
-        </button>
-        <button className={tab === "decouvrir" ? "active" : ""} onClick={() => setTab("decouvrir")}>
-          Découvrir
-        </button>
+        {TABS.map((t) => (
+          <button key={t.key} className={tab === t.key ? "active" : ""} onClick={() => setTab(t.key)}>
+            {t.label}{compteurs[t.key] && ` ${compteurs[t.key]}`}
+          </button>
+        ))}
       </div>
 
       {tab === "encours" && (

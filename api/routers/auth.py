@@ -7,11 +7,12 @@ from __future__ import annotations
 
 import time
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 
 from src import db
 
 from .. import deps, emailer
+from ..deps import Uid
 from ..schemas import (ForgotRequest, InviteInfo, LoginRequest, MeResponse,
                        MessageResponse, RegisterRequest, ResetRequest,
                        ValidResponse)
@@ -144,7 +145,7 @@ def logout(request: Request, response: Response):
 
 
 @router.get("/me", response_model=MeResponse)
-def me(user_id: int = Depends(deps.current_user_id)):
+def me(user_id: int = Uid):
     username = db.get_username(user_id)
     if username is None:
         raise HTTPException(401, "Non authentifié")

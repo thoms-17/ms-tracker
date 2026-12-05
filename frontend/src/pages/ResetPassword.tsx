@@ -1,7 +1,8 @@
-import { useState, type FormEvent, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useState, type FormEvent } from "react";
+import { useParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
+import { AuthCard, AuthMessage } from "../components/AuthCard";
 
 /** Réinitialisation du mot de passe via lien reçu par email : /reset/:token */
 export default function ResetPassword() {
@@ -17,29 +18,25 @@ export default function ResetPassword() {
 
   const reset = useMutation({ mutationFn: () => api.resetPassword(token, password) });
 
-  const shell = (children: ReactNode) => (
-    <div className="login-wrap"><div className="login-card">{children}</div></div>
-  );
-
-  if (info.isLoading) return shell(<p className="muted">Vérification du lien…</p>);
+  if (info.isLoading) return <AuthCard><p className="muted">Vérification du lien…</p></AuthCard>;
 
   if (!info.data?.valid) {
-    return shell(
-      <>
-        <h1 className="login-title">Lien invalide</h1>
-        <p className="login-sub">Ce lien de réinitialisation est invalide ou a expiré (validité : 1 h).</p>
-        <Link to="/" className="btn login-submit" style={{ textAlign: "center" }}>Retour à l'accueil</Link>
-      </>,
+    return (
+      <AuthCard>
+        <AuthMessage title="Lien invalide" action="Retour à l'accueil">
+          Ce lien de réinitialisation est invalide ou a expiré (validité : 1 h).
+        </AuthMessage>
+      </AuthCard>
     );
   }
 
   if (reset.isSuccess) {
-    return shell(
-      <>
-        <h1 className="login-title">Mot de passe mis à jour</h1>
-        <p className="login-sub">Tu peux maintenant te connecter avec ton nouveau mot de passe.</p>
-        <Link to="/" className="btn primary login-submit" style={{ textAlign: "center" }}>Se connecter</Link>
-      </>,
+    return (
+      <AuthCard>
+        <AuthMessage title="Mot de passe mis à jour" action="Se connecter" primary>
+          Tu peux maintenant te connecter avec ton nouveau mot de passe.
+        </AuthMessage>
+      </AuthCard>
     );
   }
 

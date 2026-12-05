@@ -312,15 +312,6 @@ class WatchTime(BaseModel):
     coverage: float
 
 
-class Overview(BaseModel):
-    n_movies: int
-    n_episodes: int
-    n_series: int
-    total_rewatch: int
-    span_start: str | None = None
-    span_end: str | None = None
-
-
 class UuidResponse(BaseModel):
     uuid: str
 

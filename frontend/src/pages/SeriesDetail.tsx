@@ -2,16 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, posterUrl, type UnwatchResult } from "../api";
-import BackLink from "../components/BackLink";
 import Confetti from "../components/Confetti";
 import EpisodeStill from "../components/EpisodeStill";
 import SeriesWatchActions from "../components/SeriesWatchActions";
 import CatchUpModal from "../components/CatchUpModal";
 import { SeriesBottom, SeriesFacts, useTvPage } from "../components/SeriesExtras";
+import MediaHeader from "../components/MediaHeader";
 import ShareButton from "../components/ShareButton";
 import Spinner from "../components/Spinner";
-import { Backdrop, Synopsis, TrailerLink } from "../components/TmdbExtras";
+import { Synopsis, TrailerLink } from "../components/TmdbExtras";
+import { episodesAvant } from "../episodes";
 import { episodeCode } from "../format";
+import { useConfetti } from "../hooks";
 import { refreshAfterWatch } from "../refresh";
 import { useOptimisticWatch } from "../watch";
 import WatchControl from "../components/WatchControl";
@@ -81,18 +83,7 @@ export default function SeriesDetail() {
   // et après « Tout vu » (même si des épisodes annoncés restent à sortir), y compris
   // depuis l'aperçu, qui l'indique en arrivant ici (state.confetti).
   const location = useLocation();
-  const [confetti, setConfetti] = useState(
-    () => !!(location.state as { confetti?: boolean } | null)?.confetti
-      && !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
-  useEffect(() => {
-    if (!confetti) return;
-    const t = setTimeout(() => setConfetti(false), 4000);
-    return () => clearTimeout(t);
-  }, [confetti]);
-  const celebrate = () => {
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) setConfetti(true);
-  };
+  const [confetti, celebrate] = useConfetti(!!(location.state as { confetti?: boolean } | null)?.confetti);
   const wasComplete = useRef<boolean | null>(null);
   const d = detail.data;
   const isComplete = !!d && d.n_episodes > 0 && d.n_watched >= d.n_episodes;
@@ -100,9 +91,8 @@ export default function SeriesDetail() {
     if (!d) return; // on n'arme le suivi qu'une fois les données chargées
     const was = wasComplete.current;
     wasComplete.current = isComplete;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (was === false && isComplete && !reduced) setConfetti(true);
-  }, [isComplete, d]);
+    if (was === false && isComplete) celebrate();
+  }, [isComplete, d, celebrate]);
 
   /** `res` : réponse de la mutation ; seuls les retraits renvoient un UnwatchResult. */
   const refresh = (res?: unknown) => {
@@ -122,39 +112,22 @@ export default function SeriesDetail() {
   const url = posterUrl(s.poster_path, true);
   const nextSeason = s.seasons.find((se) => se.season_number !== 0 && se.watched < se.total)?.season_number;
 
-  // Tous les épisodes réguliers de la série, dans l'ordre de diffusion. Le
-  // rattrapage traverse les saisons : il faut donc raisonner sur l'ensemble,
-  // pas sur la seule saison affichée.
-  const reguliers = s.seasons
-    .filter((se) => se.season_number !== 0)
-    .flatMap((se) => se.episodes);
+  // Épisodes non vus de toute la série : le rattrapage traverse les saisons, il faut
+  // donc raisonner sur l'ensemble, pas sur la seule saison affichée.
+  const nonVus = s.seasons.flatMap((se) => se.episodes).filter((x) => x.watched_count === 0);
+  const pos = (x: EpisodeItem) => ({ season: x.season_number, number: x.episode_number });
 
   /** Épisodes réguliers non vus situés avant celui-ci (saisons précédentes incluses). */
   const avantNonVus = (e: EpisodeItem): Retard => {
-    if (e.season_number === 0) return { total: 0, saisons: 0, ids: [] }; // un spécial ne rattrape rien
-    const avant = reguliers.filter(
-      (x) =>
-        x.watched_count === 0 &&
-        (x.season_number < e.season_number ||
-          (x.season_number === e.season_number && x.episode_number < e.episode_number)),
-    );
-    return {
-      total: avant.length,
-      saisons: new Set(
-        avant.filter((x) => x.season_number < e.season_number).map((x) => x.season_number),
-      ).size,
-      ids: avant.map((x) => x.episode_id),
-    };
+    const { avant, saisons } = episodesAvant(nonVus, pos, pos(e));
+    return { total: avant.length, saisons, ids: avant.map((x) => x.episode_id) };
   };
 
   return (
     <div className="media-page">
       {confetti && <Confetti />}
-      <Backdrop path={page.data?.backdrop_path ?? null} />
-      <BackLink />
-      <div className="detail-head">
-        {url ? <img className="detail-poster" src={url} alt={s.title} /> : null}
-        <div className="detail-meta">
+      <MediaHeader backdrop={page.data?.backdrop_path ?? null} poster={url} title={s.title}
+        meta={<>
           <h2>{s.title}</h2>
           <SeriesFacts page={page.data} />
           {/* Violette : tout est vu et la série est terminée pour de bon. Bleue sinon,
@@ -165,17 +138,14 @@ export default function SeriesDetail() {
           <p className="muted">
             {s.n_watched}/{s.n_episodes} épisodes réguliers ({Math.round(s.completion * 100)} %)
           </p>
-        </div>
-        {/* Actions et plateformes : sous le texte à côté de l'affiche sur ordinateur,
-            sur toute la largeur sous l'affiche sur mobile (cf. detail.css) */}
-        <div className="detail-actions">
+        </>}
+        actions={<>
           <SeriesWatchActions s={s} onDone={refresh} onAllWatched={celebrate}>
             {s.tmdb_id && <ShareButton tmdbId={s.tmdb_id} />}
             <TrailerLink youtubeKey={page.data?.trailer_key ?? null} />
           </SeriesWatchActions>
           {s.tmdb_id && <WatchProviders media="tv" tmdbId={s.tmdb_id} />}
-        </div>
-      </div>
+        </>} />
 
       <Synopsis text={page.data?.overview ?? null} folded />
 

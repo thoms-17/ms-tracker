@@ -4,74 +4,40 @@ from __future__ import annotations
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-import requests
-
-from .client import BASE, details, find_by_external
+from .client import details, find_by_external, get_json
 
 
 def search_titles(query: str, key: str | None) -> list[dict]:
     """Recherche multi (séries + films). Renvoie une liste normalisée triée par popularité."""
     if not key or not query.strip():
         return []
-    try:
-        r = requests.get(
-            f"{BASE}/search/multi",
-            params={"api_key": key, "query": query, "language": "fr-FR"},
-            timeout=10,
-        )
-        if r.status_code != 200:
-            return []
-    except requests.RequestException:
-        return []
-
-    out = []
-    for res in r.json().get("results", []):
-        mt = res.get("media_type")
-        if mt not in ("tv", "movie"):
-            continue
-        date = res.get("first_air_date") or res.get("release_date") or ""
-        out.append({
-            "media_type": mt,
-            "tmdb_id": res.get("id"),
-            "title": res.get("name") or res.get("title"),
-            "year": date[:4] if date else None,
-            "overview": (res.get("overview") or "")[:180],
-            "popularity": res.get("popularity", 0),
-            "poster_path": res.get("poster_path"),
-        })
+    data = get_json("/search/multi", key, query=query, language="fr-FR") or {}
+    out = [{**_listed(res, res["media_type"]), "popularity": res.get("popularity", 0)}
+           for res in data.get("results", []) if res.get("media_type") in ("tv", "movie")]
     out.sort(key=lambda x: x["popularity"], reverse=True)
     return out[:12]
+
+
+def _listed(res: dict, media: str) -> dict:
+    """Titre d'une liste TMDB (recherche, tendances), sous la forme commune du front."""
+    date = res.get("first_air_date") or res.get("release_date") or ""
+    return {
+        "media_type": media,
+        "tmdb_id": res.get("id"),
+        "title": res.get("name") or res.get("title"),
+        "year": date[:4] if date else None,
+        "overview": (res.get("overview") or "")[:180],
+        "poster_path": res.get("poster_path"),
+    }
 
 
 def fetch_trending(media: str, key: str | None, window: str = "week") -> list[dict]:
     """Tendances TMDB pour la vitrine publique (media = 'tv' | 'movie')."""
     if not key or media not in ("tv", "movie") or window not in ("day", "week"):
         return []
-    try:
-        r = requests.get(
-            f"{BASE}/trending/{media}/{window}",
-            params={"api_key": key, "language": "fr-FR"},
-            timeout=10,
-        )
-        if r.status_code != 200:
-            return []
-    except requests.RequestException:
-        return []
-
-    out = []
-    for res in r.json().get("results", []):
-        date = res.get("first_air_date") or res.get("release_date") or ""
-        if not res.get("poster_path"):
-            continue  # vitrine → on ne garde que ce qui a une affiche
-        out.append({
-            "media_type": media,
-            "tmdb_id": res.get("id"),
-            "title": res.get("name") or res.get("title"),
-            "year": date[:4] if date else None,
-            "overview": (res.get("overview") or "")[:180],
-            "poster_path": res.get("poster_path"),
-        })
-    return out[:18]
+    data = get_json(f"/trending/{media}/{window}", key, language="fr-FR") or {}
+    # vitrine → on ne garde que ce qui a une affiche
+    return [_listed(res, media) for res in data.get("results", []) if res.get("poster_path")][:18]
 
 
 # Cache court des appels TMDB d'une série : l'aperçu lit toutes les saisons, puis
@@ -86,11 +52,6 @@ _tv_details: dict[int, tuple[float, dict]] = {}
 
 def _fresh(entry):
     return entry is not None and time.time() - entry[0] < _TTL
-
-
-def clear_cache() -> None:
-    _seasons.clear()
-    _tv_details.clear()
 
 
 def _tv(tmdb_id: int, key: str) -> dict | None:
@@ -115,20 +76,16 @@ def fetch_season_episodes(tmdb_id: int, season_number: int, key: str,
     if _fresh(hit):
         eps = hit[1]
     else:
-        try:
-            r = requests.get(f"{BASE}/tv/{tmdb_id}/season/{season_number}",
-                             params={"api_key": key, "language": "fr-FR"}, timeout=10)
-            if r.status_code != 200:
-                return None
-            eps = [
-                {"episode_number": e.get("episode_number"), "name": e.get("name"),
-                 "runtime": e.get("runtime"), "air_date": e.get("air_date") or "",
-                 "still_path": e.get("still_path")}
-                for e in r.json().get("episodes", [])
-                if e.get("episode_number") is not None
-            ]
-        except requests.RequestException:
+        data = get_json(f"/tv/{tmdb_id}/season/{season_number}", key, language="fr-FR")
+        if data is None:
             return None
+        eps = [
+            {"episode_number": e.get("episode_number"), "name": e.get("name"),
+             "runtime": e.get("runtime"), "air_date": e.get("air_date") or "",
+             "still_path": e.get("still_path")}
+            for e in data.get("episodes", [])
+            if e.get("episode_number") is not None
+        ]
         _seasons[(tmdb_id, season_number)] = (time.time(), eps)
     return [{**e, "runtime": e["runtime"] or fallback_runtime} for e in eps]
 
@@ -194,12 +151,8 @@ def fetch_poster(tmdb_id: int, media: str, key: str) -> str | None:
 
 def fetch_series_updates(tmdb_id: int, key: str) -> dict:
     """Détails « vivants » d'une série : nb d'épisodes total, statut, prochain épisode à venir."""
-    try:
-        r = requests.get(f"{BASE}/tv/{tmdb_id}", params={"api_key": key, "language": "fr-FR"}, timeout=10)
-        if r.status_code != 200:
-            return {}
-        det = r.json()
-    except requests.RequestException:
+    det = get_json(f"/tv/{tmdb_id}", key, language="fr-FR")
+    if det is None:
         return {}
     return {
         "number_of_episodes": det.get("number_of_episodes") or 0,
@@ -214,13 +167,10 @@ def fetch_series_updates(tmdb_id: int, key: str) -> dict:
 def fetch_watch_providers(media: str, tmdb_id: int, key: str, country: str = "FR") -> dict:
     """Plateformes de visionnage (JustWatch via TMDB) pour un pays. media : 'tv' | 'movie'."""
     empty = {"flatrate": [], "free": [], "ads": [], "rent": [], "buy": [], "link": None}
-    try:
-        r = requests.get(f"{BASE}/{media}/{tmdb_id}/watch/providers", params={"api_key": key}, timeout=10)
-        if r.status_code != 200:
-            return empty
-        fr = r.json().get("results", {}).get(country, {})
-    except requests.RequestException:
+    data = get_json(f"/{media}/{tmdb_id}/watch/providers", key)
+    if data is None:
         return empty
+    fr = data.get("results", {}).get(country, {})
 
     def norm(cat):
         return [{"name": p["provider_name"], "logo_path": p.get("logo_path")} for p in fr.get(cat, [])]
@@ -252,13 +202,8 @@ _NOISE_KEYWORDS = {
 def fetch_features(media: str, tmdb_id: int, key: str) -> dict | None:
     """Caractéristiques d'un titre pour les recommandations : identifiants TMDB de ses
     genres, mots-clés, acteurs principaux et créateurs. None si TMDB ne répond pas."""
-    try:
-        r = requests.get(f"{BASE}/{media}/{tmdb_id}",
-                         params={"api_key": key, "append_to_response": "keywords,credits"}, timeout=10)
-        if r.status_code != 200:
-            return None
-        det = r.json()
-    except requests.RequestException:
+    det = get_json(f"/{media}/{tmdb_id}", key, append_to_response="keywords,credits")
+    if det is None:
         return None
     keywords = det.get("keywords") or {}
     keywords = keywords.get("results") or keywords.get("keywords") or []  # séries / films
@@ -274,15 +219,9 @@ def fetch_features(media: str, tmdb_id: int, key: str) -> dict | None:
 
 def fetch_recommendations(media: str, tmdb_id: int, key: str) -> list[dict]:
     """Titres que TMDB rapproche de celui-ci (même type), normalisés. Liste vide en cas d'échec."""
-    try:
-        r = requests.get(f"{BASE}/{media}/{tmdb_id}/recommendations",
-                         params={"api_key": key, "language": "fr-FR"}, timeout=10)
-        if r.status_code != 200:
-            return []
-    except requests.RequestException:
-        return []
+    data = get_json(f"/{media}/{tmdb_id}/recommendations", key, language="fr-FR") or {}
     out = []
-    for res in r.json().get("results", []):
+    for res in data.get("results", []):
         date = res.get("first_air_date") or res.get("release_date") or ""
         out.append({
             "tmdb_id": res.get("id"),
@@ -320,16 +259,9 @@ def fetch_movie_page(tmdb_id: int, key: str) -> dict | None:
     """Tout ce qu'affiche la page d'un film, en deux appels TMDB au plus (fiche avec
     casting, vidéos et films proches ; puis la saga s'il appartient à une collection).
     None si la fiche ne répond pas."""
-    try:
-        r = requests.get(f"{BASE}/movie/{tmdb_id}", params={
-            "api_key": key, "language": "fr-FR",
-            "append_to_response": "credits,videos,recommendations",
-            "include_video_language": "fr,en",
-        }, timeout=10)
-        if r.status_code != 200:
-            return None
-        det = r.json()
-    except requests.RequestException:
+    det = get_json(f"/movie/{tmdb_id}", key, language="fr-FR",
+                   append_to_response="credits,videos,recommendations", include_video_language="fr,en")
+    if det is None:
         return None
 
     credits = det.get("credits") or {}
@@ -357,12 +289,7 @@ def fetch_movie_page(tmdb_id: int, key: str) -> dict | None:
 
     coll = det.get("belongs_to_collection")
     if coll and coll.get("id"):
-        try:
-            c = requests.get(f"{BASE}/collection/{coll['id']}",
-                             params={"api_key": key, "language": "fr-FR"}, timeout=10)
-            parts = c.json().get("parts", []) if c.status_code == 200 else []
-        except requests.RequestException:
-            parts = []
+        parts = (get_json(f"/collection/{coll['id']}", key, language="fr-FR") or {}).get("parts", [])
         # Ordre de sortie ; les films sans date (annoncés) en dernier.
         parts.sort(key=lambda m: m.get("release_date") or "9999")
         if len(parts) > 1:
@@ -382,16 +309,9 @@ _TV_STATUS = {
 def fetch_tv_page(tmdb_id: int, key: str) -> dict | None:
     """Fiche d'une série pour sa page, en un seul appel TMDB (avec casting de toutes les
     saisons, vidéos et séries proches). None si la fiche ne répond pas."""
-    try:
-        r = requests.get(f"{BASE}/tv/{tmdb_id}", params={
-            "api_key": key, "language": "fr-FR",
-            "append_to_response": "aggregate_credits,videos,recommendations",
-            "include_video_language": "fr,en",
-        }, timeout=10)
-        if r.status_code != 200:
-            return None
-        det = r.json()
-    except requests.RequestException:
+    det = get_json(f"/tv/{tmdb_id}", key, language="fr-FR",
+                   append_to_response="aggregate_credits,videos,recommendations", include_video_language="fr,en")
+    if det is None:
         return None
 
     # Casting de toute la série (et non de la dernière saison seulement), dans l'ordre TMDB

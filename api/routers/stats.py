@@ -1,26 +1,15 @@
-"""Statistiques : chiffres clés et temps de visionnage (le détail viendra plus tard)."""
+"""Statistiques : temps de visionnage et statistiques détaillées."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 
 from src import db, stats
 
-from .. import deps, serializers
-from ..schemas import Overview, Stats, WatchTime
+from .. import serializers
+from ..deps import Uid
+from ..schemas import Stats, WatchTime
 
 router = APIRouter(tags=["stats"])
-
-Uid = Depends(deps.current_user_id)
-
-
-@router.get("/stats/overview", response_model=Overview)
-def overview(user_id: int = Uid):
-    o = db.overview(user_id)
-    return Overview(
-        n_movies=o["n_movies"], n_episodes=o["n_episodes"], n_series=o["n_series"],
-        total_rewatch=o["total_rewatch"],
-        span_start=serializers.iso(o["span_start"]), span_end=serializers.iso(o["span_end"]),
-    )
 
 
 @router.get("/stats/watch-time", response_model=WatchTime)

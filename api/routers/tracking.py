@@ -1,17 +1,16 @@
 """Suivi : listes de séries/films et mutations de visionnage."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 
 from src import db
 
-from .. import deps, serializers
+from .. import serializers
+from ..deps import Uid
 from ..schemas import (HistoryItem, MarkResult, MovieItem, SeriesDetail, SeriesSummary,
                        UnwatchResult)
 
 router = APIRouter(tags=["suivi"])
-
-Uid = Depends(deps.current_user_id)
 
 
 # ---------------------------------------------------------------- lectures ---

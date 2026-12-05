@@ -34,6 +34,13 @@ export type UnwatchResult = { untracked: boolean };
 /** Paramètre d'URL facultatif : « ?nom=valeur », ou rien si la valeur est absente. */
 const opt = (name: string, value: number | undefined) => (value === undefined ? "" : `?${name}=${value}`);
 
+/** Options d'une requête POST au corps JSON. */
+const jsonBody = (body: unknown): RequestInit => ({
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   // credentials:"include" → le cookie de session accompagne chaque requête.
   const r = await fetch(BASE + path, { credentials: "include", ...init });
@@ -57,39 +64,23 @@ export const api = {
   // auth
   me: () => req<{ username: string }>("/me"),
   login: (username: string, password: string) =>
-    req<{ username: string }>("/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    }),
+    req<{ username: string }>("/auth/login", jsonBody({ username, password })),
   logout: () => req<void>("/auth/logout", { method: "POST" }),
 
   // inscription sur invitation + vérification d'email (public)
   inviteInfo: (token: string) =>
     req<{ valid: boolean; email: string | null }>(`/auth/invite/${token}`),
   register: (invite_token: string, username: string, email: string, password: string) =>
-    req<{ message: string }>("/auth/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ invite_token, username, email, password }),
-    }),
+    req<{ message: string }>("/auth/register", jsonBody({ invite_token, username, email, password })),
   verifyEmail: (token: string) =>
     req<{ username: string }>(`/auth/verify/${token}`, { method: "POST" }),
 
   // mot de passe oublié (public)
   forgotPassword: (email: string) =>
-    req<{ message: string }>("/auth/forgot", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
-    }),
+    req<{ message: string }>("/auth/forgot", jsonBody({ email })),
   resetInfo: (token: string) => req<{ valid: boolean }>(`/auth/reset/${token}`),
   resetPassword: (token: string, password: string) =>
-    req<{ message: string }>("/auth/reset", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, password }),
-    }),
+    req<{ message: string }>("/auth/reset", jsonBody({ token, password })),
 
   // vitrine publique (avant connexion)
   trending: () => req<Trending>("/discover/trending"),
@@ -161,14 +152,10 @@ export const api = {
   tvPage: (tmdbId: number) => req<TvPage>(`/tmdb/tv/${tmdbId}/page`),
   /** Suit une série en cochant un épisode (`mark`) ou, avec `"all"`, toute la série. */
   trackSeries: (tmdbId: number, mark?: { season: number; number: number; catchUp?: boolean } | "all") =>
-    req<{ uuid: string }>(`/tmdb/tv/${tmdbId}/track`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(
+    req<{ uuid: string }>(`/tmdb/tv/${tmdbId}/track`, jsonBody(
         mark === "all" ? { mark_all: true }
           : mark ? { mark_season: mark.season, mark_number: mark.number, catch_up: !!mark.catchUp } : {},
-      ),
-    }),
+      )),
   moviePreview: (tmdbId: number) => req<TmdbMoviePreview>(`/tmdb/movie/${tmdbId}`),
   watchMovieFromTmdb: (tmdbId: number) =>
     req<{ uuid: string }>(`/tmdb/movie/${tmdbId}/watch`, { method: "POST" }),
@@ -178,20 +165,12 @@ export const api = {
   // amis et visionnage partagé
   social: () => req<Social>("/friends"),
   requestFriend: (username: string) =>
-    req<{ status: "pending" | "accepted" }>("/friends", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username }),
-    }),
+    req<{ status: "pending" | "accepted" }>("/friends", jsonBody({ username })),
   acceptFriend: (userId: number) => req(`/friends/${userId}/accept`, { method: "POST" }),
   removeFriend: (userId: number) => req(`/friends/${userId}`, { method: "DELETE" }),
   seriesShares: (tmdbId: number) => req<ShareGroup[]>(`/tmdb/tv/${tmdbId}/shares`),
   inviteToShare: (tmdbId: number, friendId: number) =>
-    req<{ status: "pending" | "accepted" }>("/shares", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tmdb_id: tmdbId, friend_id: friendId }),
-    }),
+    req<{ status: "pending" | "accepted" }>("/shares", jsonBody({ tmdb_id: tmdbId, friend_id: friendId })),
   acceptShare: (id: number, align = false) =>
     req<{ added: number }>(`/shares/${id}/accept?align=${align}`, { method: "POST" }),
   alignShare: (id: number) => req<{ added: number }>(`/shares/${id}/align`, { method: "POST" }),
@@ -201,17 +180,14 @@ export const api = {
   cancelInvite: (id: number, userId: number) => req(`/shares/${id}/members/${userId}`, { method: "DELETE" }),
 };
 
-export const posterUrl = (path: string | null, big = false) =>
-  path ? `https://image.tmdb.org/t/p/${big ? "w342" : "w185"}${path}` : null;
+/** URL d'une image TMDB à la taille voulue (null si TMDB n'en a pas). */
+const tmdbImage = (size: string) => (path: string | null) =>
+  path ? `https://image.tmdb.org/t/p/${size}${path}` : null;
 
-export const backdropUrl = (path: string | null) =>
-  path ? `https://image.tmdb.org/t/p/w1280${path}` : null;
-
-export const stillUrl = (path: string | null) =>
-  path ? `https://image.tmdb.org/t/p/w300${path}` : null;
-
-export const profileUrl = (path: string | null) =>
-  path ? `https://image.tmdb.org/t/p/w185${path}` : null;
-
-export const logoUrl = (path: string | null) =>
-  path ? `https://image.tmdb.org/t/p/w92${path}` : null;
+const posterSmall = tmdbImage("w185");
+const posterBig = tmdbImage("w342");
+export const posterUrl = (path: string | null, big = false) => (big ? posterBig : posterSmall)(path);
+export const backdropUrl = tmdbImage("w1280");
+export const stillUrl = tmdbImage("w300");
+export const profileUrl = tmdbImage("w185");
+export const logoUrl = tmdbImage("w92");

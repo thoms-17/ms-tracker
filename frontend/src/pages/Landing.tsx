@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { api } from "../api";
 import Spinner from "../components/Spinner";
+import { useTrending } from "../queries";
 import TitleRow from "../components/TitleRow";
 import type { TrendingItem } from "../types";
 import Login from "./Login";
@@ -13,11 +12,7 @@ const invite = (t: TrendingItem) =>
 /** Vitrine publique (non connecté) : séries & films en vogue + accès à la connexion. */
 export default function Landing() {
   const [showLogin, setShowLogin] = useState(false);
-  const trending = useQuery({
-    queryKey: ["trending"],
-    queryFn: api.trending,
-    staleTime: 60 * 60 * 1000, // 1 h (aligné sur le cache back)
-  });
+  const trending = useTrending();
 
   return (
     <div className="landing">
