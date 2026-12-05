@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError, posterUrl } from "../api";
 import BackLink from "../components/BackLink";
-import ShareActions, { memberNames } from "../components/ShareActions";
+import ShareActions, { Avatar, memberNames } from "../components/ShareActions";
 import Spinner from "../components/Spinner";
 import { useSocial, useSocialAction } from "../social";
 import type { Person, ShareGroup } from "../types";
@@ -124,7 +124,7 @@ function AddFriend() {
 function PersonRow({ p, note, children }: { p: Person; note?: string; children: React.ReactNode }) {
   return (
     <div className="friend-row">
-      <span className="avatar">{p.username.slice(0, 1).toUpperCase()}</span>
+      <Avatar name={p.username} />
       <span className="friend-name">{p.username}{note && <span className="muted"> · {note}</span>}</span>
       <span className="friend-actions">{children}</span>
     </div>
