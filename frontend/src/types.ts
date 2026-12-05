@@ -293,6 +293,18 @@ export interface Recommendations {
   movie: Recommendation[];
 }
 
+// ------------------------------------------------------------------- profil ---
+/** Page « Mon profil » (GET /me/profile). */
+export interface Profile {
+  username: string;
+  email: string | null;
+  created_at: string | null;   // ISO ; absent pour les comptes historiques
+  series_count: number;
+  episodes_watched: number;
+  movies_watched: number;
+  friends_count: number;
+}
+
 // ------------------------------------------------- amis et visionnage partagé ---
 export interface Person {
   user_id: number;

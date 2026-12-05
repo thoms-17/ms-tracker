@@ -29,7 +29,8 @@ from .queries import (episode_id_of, get_meta, get_user_id, get_username,
                       next_unwatched_episode,
                       recent_watches,
                       series_uuid_by_tmdb, titles, tracked_episodes, tracked_series,
-                      upcoming_episodes, watch_log, watch_minutes, watched_movies)
+                      upcoming_episodes, user_profile, watch_log, watch_minutes,
+                      watched_movies)
 from .reco import (cached_features, dismiss_recommendation, dismissed_keys,
                    library_keys, recommendations, replace_recommendations,
                    save_features)

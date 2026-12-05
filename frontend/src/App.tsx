@@ -22,6 +22,7 @@ import SeriesPreview from "./pages/SeriesPreview";
 import MoviePreview from "./pages/MoviePreview";
 import Friends from "./pages/Friends";
 import Nouveautes from "./pages/Nouveautes";
+import Profile from "./pages/Profile";
 
 export default function App() {
   const qc = useQueryClient();
@@ -74,6 +75,7 @@ export default function App() {
           <Route path="/tmdb/tv/:tmdbId" element={<SeriesPreview />} />
           <Route path="/tmdb/movie/:tmdbId" element={<MoviePreview />} />
           <Route path="/amis" element={<Friends />} />
+          <Route path="/profil" element={<Profile />} />
           <Route path="/nouveautes" element={<Nouveautes username={me.data.username} />} />
         </Routes>
       </main>

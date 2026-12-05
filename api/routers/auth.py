@@ -11,10 +11,10 @@ from fastapi import APIRouter, HTTPException, Request, Response
 
 from src import db
 
-from .. import deps, emailer
+from .. import deps, emailer, serializers
 from ..deps import Uid
 from ..schemas import (ForgotRequest, InviteInfo, LoginRequest, MeResponse,
-                       MessageResponse, RegisterRequest, ResetRequest,
+                       MessageResponse, ProfileResponse, RegisterRequest, ResetRequest,
                        ValidResponse)
 
 router = APIRouter(tags=["auth"])
@@ -150,3 +150,11 @@ def me(user_id: int = Uid):
     if username is None:
         raise HTTPException(401, "Non authentifié")
     return MeResponse(username=username)
+
+
+@router.get("/me/profile", response_model=ProfileResponse)
+def profile(user_id: int = Uid):
+    p = db.user_profile(user_id)
+    if p is None:
+        raise HTTPException(401, "Non authentifié")
+    return ProfileResponse(**{**p, "created_at": serializers.iso(p["created_at"])})

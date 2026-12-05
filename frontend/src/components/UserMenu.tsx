@@ -7,7 +7,7 @@ import { clearPersistedCache } from "../persist";
 import { pendingCount, useSocial } from "../social";
 import VersionInfo from "./VersionInfo";
 
-/** Pastille du profil connecté + menu (amis, déconnexion). */
+/** Pastille du profil connecté + menu (profil, amis, déconnexion). */
 export default function UserMenu({ username }: { username: string }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -43,6 +43,9 @@ export default function UserMenu({ username }: { username: string }) {
             <div className="usermenu-head">
               Connecté en tant que<br /><strong>{username}</strong>
             </div>
+            <button className="menu-item" role="menuitem" onClick={() => { setOpen(false); nav("/profil"); }}>
+              Mon profil
+            </button>
             <button className="menu-item" role="menuitem" onClick={() => { setOpen(false); nav("/amis"); }}>
               Amis{enAttente > 0 && <span className="notif-count">{enAttente}</span>}
             </button>

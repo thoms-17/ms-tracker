@@ -154,6 +154,30 @@ def get_username(user_id: int) -> str | None:
     return row[0] if row else None
 
 
+def user_profile(user_id: int) -> dict | None:
+    """Page profil : identité du compte et quelques chiffres de sa bibliothèque."""
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT username, email, created_at FROM users WHERE id=?", (user_id,)
+        ).fetchone()
+        if not row:
+            return None
+        series = conn.execute("SELECT COUNT(*) FROM series WHERE user_id=?", (user_id,)).fetchone()[0]
+        episodes = conn.execute(
+            "SELECT COUNT(DISTINCT w.episode_id) FROM watches w "
+            "JOIN episodes e ON e.id = w.episode_id JOIN series s ON s.series_uuid = e.series_uuid "
+            "WHERE s.user_id=? AND w.target_type='episode'", (user_id,)).fetchone()[0]
+        movies = conn.execute(
+            "SELECT COUNT(DISTINCT w.movie_uuid) FROM watches w JOIN movies m ON m.uuid = w.movie_uuid "
+            "WHERE m.user_id=? AND w.target_type='movie'", (user_id,)).fetchone()[0]
+        friends = conn.execute(
+            "SELECT COUNT(*) FROM friendships WHERE status='accepted' "
+            "AND (requester_id=? OR addressee_id=?)", (user_id, user_id)).fetchone()[0]
+    return {"username": row[0], "email": row[1], "created_at": row[2],
+            "series_count": series, "episodes_watched": episodes,
+            "movies_watched": movies, "friends_count": friends}
+
+
 def series_uuid_by_tmdb(user_id: int, tmdb_id: int) -> str | None:
     with connect() as conn:
         row = conn.execute(

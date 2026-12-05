@@ -13,6 +13,17 @@ class MeResponse(BaseModel):
     username: str
 
 
+class ProfileResponse(BaseModel):
+    """Page « Mon profil »."""
+    username: str
+    email: str | None = None
+    created_at: str | None = None  # ISO 8601 ; absent pour les comptes historiques
+    series_count: int              # séries suivies
+    episodes_watched: int          # épisodes distincts vus au moins une fois
+    movies_watched: int            # films distincts vus au moins une fois
+    friends_count: int
+
+
 class InviteInfo(BaseModel):
     valid: bool
     email: str | None = None

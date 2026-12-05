@@ -1,6 +1,7 @@
 import type {
   HistoryItem,
   MovieItem,
+  Profile,
   Recommendations,
   SearchItem,
   SeriesDetail,
@@ -66,6 +67,7 @@ export const api = {
   login: (username: string, password: string) =>
     req<{ username: string }>("/auth/login", jsonBody({ username, password })),
   logout: () => req<void>("/auth/logout", { method: "POST" }),
+  profile: () => req<Profile>("/me/profile"),
 
   // inscription sur invitation + vérification d'email (public)
   inviteInfo: (token: string) =>
