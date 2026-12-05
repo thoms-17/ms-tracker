@@ -398,34 +398,34 @@ class Person(BaseModel):
     username: str
 
 
-class ShareItem(BaseModel):
-    """Série partagée (ou proposée) avec un ami."""
+class GroupMember(BaseModel):
+    """Un autre membre (ou invité) d'un groupe de visionnage."""
+    user_id: int
+    username: str
+    status: str                  # 'pending' (invité) | 'accepted' (membre)
+    paused: bool = False         # en pause : avance seul
+    invited_by_me: bool = False  # invitation envoyée par moi (je peux l'annuler)
+
+
+class ShareGroup(BaseModel):
+    """Groupe de visionnage d'une série, vu par l'un de ses membres ou invités."""
     id: int
     tmdb_id: int
     title: str | None = None
     poster_path: str | None = None
-    user_id: int                 # l'ami concerné
-    username: str
-    paused: bool = False         # en pause : chacun avance seul
-    ahead: int = 0               # épisodes que l'ami a vus et pas moi
+    status: str                  # ma place : 'pending' (invité) | 'accepted' (membre)
+    paused: bool = False         # je suis en pause
+    invited_by: str | None = None  # qui m'a invité
+    ahead: int = 0               # épisodes vus par un autre membre et jamais par moi
+    members: list[GroupMember] = []  # les autres
 
 
 class Social(BaseModel):
     friends: list[Person]
     incoming: list[Person]       # demandes d'ami reçues
     outgoing: list[Person]       # demandes d'ami envoyées, en attente
-    share_invites: list[ShareItem]  # invitations à un visionnage partagé reçues
-    shared: list[ShareItem]      # visionnages partagés en cours
-
-
-class SeriesShare(BaseModel):
-    id: int
-    status: str                  # 'pending' | 'accepted'
-    incoming: bool               # invitation reçue (sinon envoyée)
-    user_id: int
-    username: str
-    paused: bool = False
-    ahead: int = 0               # épisodes que l'ami a vus et pas moi
+    share_invites: list[ShareGroup]  # invitations à un groupe de visionnage reçues
+    shared: list[ShareGroup]     # groupes dont je suis membre
 
 
 class FriendRequest(BaseModel):
@@ -438,7 +438,7 @@ class ShareRequest(BaseModel):
 
 
 class AlignResult(BaseModel):
-    added: int                   # épisodes marqués par la mise au niveau
+    added: int                   # épisodes marqués par la mise au niveau du groupe
 
 
 class MarkResult(BaseModel):

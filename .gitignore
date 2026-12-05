@@ -19,3 +19,6 @@ frontend/dist/
 frontend/dev-dist/
 # Réglages locaux Claude
 .claude/settings.local.json
+
+# Notes locales (mots de passe de test…) : jamais commitées
+*.local.md

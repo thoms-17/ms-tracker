@@ -29,3 +29,11 @@
 }
 
 .share-list { margin-top: 12px; max-height: 50vh; overflow-y: auto; }
+
+/* Fenêtre « Watch together » : sections du groupe et ma place dans le groupe */
+.share-section { margin: 18px 0 0; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.share-section + .share-list { margin-top: 4px; }
+.share-mine {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 0; border-top: 1px solid rgba(255, 255, 255, 0.06);
+}

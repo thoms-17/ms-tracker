@@ -33,10 +33,16 @@ export default function SeriesCard({ s, showNext, onComplete }: {
   // ?? [] : une liste gardée en cache sur l'appareil avant cette version n'a pas le champ
   const avec = s.shared_with ?? [];
   const [vus, total] = rw ? [rw.watched, rw.total] : [s.n_watched, s.n_episodes];
-  const next = useOptimisticWatch<SeriesSummary[]>({
+  // Ce que la carte affiche au clic : si un membre du groupe vient de cocher cet épisode
+  // (carte pas encore relue), le serveur ignore le clic au lieu de cocher le suivant
+  // ou de compter un faux revisionnage.
+  type Shown = { episodeId?: number; rewatchPass?: number };
+  const next = useOptimisticWatch<SeriesSummary[], unknown, Shown>({
     // revisionnage : +1 visionnage sur le prochain épisode du passage (déjà vu, donc
-    // pas « le prochain non vu » que choisit markNext)
-    mutationFn: () => (rw && s.next_episode ? api.watchEpisode(s.next_episode.episode_id) : api.markNext(s.uuid)),
+    // pas « le prochain non vu » que choisit markNext) ; il en compte pass - 1
+    mutationFn: ({ episodeId, rewatchPass }) => (rewatchPass && episodeId
+      ? api.watchEpisode(episodeId, rewatchPass - 1)
+      : api.markNext(s.uuid, episodeId)),
     queryKey: ["series"],
     // La progression avance tout de suite ; l'épisode suivant, lui, n'est connu que
     // du serveur : le bouton reste désactivé jusqu'à la relecture.
@@ -86,7 +92,9 @@ export default function SeriesCard({ s, showNext, onComplete }: {
       <span className="sub">{vus}/{total}</span>
       <Link to={`/series/${s.uuid}`} className="title">{s.title}</Link>
       {showNext && s.next_episode && (
-        <button className="btn" disabled={next.isPending} onClick={() => next.mutate()}>
+        <button className="btn" disabled={next.isPending} onClick={() => next.mutate({
+          episodeId: s.next_episode?.episode_id, rewatchPass: rw?.pass_number,
+        })}>
           Voir {episodeCode(s.next_episode.season, s.next_episode.number)}
         </button>
       )}

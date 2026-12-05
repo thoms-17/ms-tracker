@@ -165,3 +165,37 @@ La base est un simple fichier. Sauvegarde régulière :
 # .backup et non cp : la base est en mode WAL, une copie brute peut être incomplète
 sqlite3 "$(grep ^TVTIME_DB_PATH ~/ms-tracker/.env | cut -d= -f2)" ".backup /home/<compte>/backups/ms-tracker-$(date +%F).db"
 ```
+
+> ⚠️ **Avant une version qui migre la base** (ex. passage des partages en groupes : l'ancienne
+> table est supprimée au démarrage), faire cette sauvegarde **avant** `make release`.
+
+## 7. Inviter un ami (en SSH)
+
+L'inscription est sur invitation uniquement : le lien se génère sur le serveur.
+
+```bash
+# 1. depuis ta machine : connexion au serveur
+ssh <compte>@ssh-<compte>.alwaysdata.net
+
+# 2. sur le serveur : générer l'invitation
+cd ~/ms-tracker
+.venv/bin/python scripts/manage_users.py invite --email email-de-ton-ami@gmail.com
+```
+
+La commande **affiche un lien d'inscription** (`/register/<jeton>`), valable 7 jours et à usage
+unique, lié à cet email (`--expires-days N` pour changer la durée).
+
+**Tant que le SMTP n'est pas configuré** (§ 4, étape 6), aucun email ne part :
+
+1. envoie toi-même le lien à ton ami ;
+2. après son inscription, son compte reste inactif (l'email de vérification n'est pas parti) :
+   active-le à la main avec son pseudo :
+   ```bash
+   .venv/bin/python scripts/manage_users.py enable son-pseudo
+   ```
+3. vérifie qu'il apparaît bien : `.venv/bin/python scripts/manage_users.py list`
+
+Une fois connecté, il peut t'ajouter en ami depuis la page **Amis** (menu profil), avec ton pseudo.
+
+Autres commandes utiles : `passwd <pseudo>` (nouveau mot de passe), `disable <pseudo>`
+(bloquer un compte), `set-email <pseudo> <email>`. `--help` sur chacune pour le détail.

@@ -2,10 +2,10 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError, posterUrl } from "../api";
 import BackLink from "../components/BackLink";
-import ShareActions from "../components/ShareActions";
+import ShareActions, { memberNames } from "../components/ShareActions";
 import Spinner from "../components/Spinner";
 import { useSocial, useSocialAction } from "../social";
-import type { Person, ShareItem } from "../types";
+import type { Person, ShareGroup } from "../types";
 
 /**
  * Amis et visionnages partagés : ajouter un ami par son pseudo, répondre aux
@@ -40,10 +40,11 @@ export default function Friends() {
 
       {s.share_invites.length > 0 && (
         <section>
-          <h3 className="section-title">Invitations à regarder ensemble</h3>
-          {s.share_invites.map((sh) => (
-            <ShareRow key={sh.id} sh={sh} label={<><strong>{sh.username}</strong> t'invite</>}>
-              <ShareActions sh={{ ...sh, pending: true, incoming: true }} />
+          <h3 className="section-title">Invitations à un groupe</h3>
+          {s.share_invites.map((g) => (
+            <ShareRow key={g.id} g={g} label={<><strong>{g.invited_by}</strong> t'invite
+              {memberNames(g) && ` · avec ${memberNames(g)}`}</>}>
+              <ShareActions g={g} />
             </ShareRow>
           ))}
         </section>
@@ -56,7 +57,7 @@ export default function Friends() {
         ) : s.friends.map((p) => (
           <PersonRow key={p.user_id} p={p}>
             <ConfirmButton label="Retirer" onConfirm={() => remove.mutate(p.user_id)}
-              question={`Retirer ${p.username} ? Vos visionnages partagés s'arrêteront.`} />
+              question={`Retirer ${p.username} ? Vos invitations en attente tombent, et un groupe où vous n'êtes que tous les deux s'arrête.`} />
           </PersonRow>
         ))}
         {s.outgoing.map((p) => (
@@ -68,15 +69,17 @@ export default function Friends() {
 
       {s.shared.length > 0 && (
         <section>
-          <h3 className="section-title">Regardées ensemble</h3>
+          <h3 className="section-title">Mes groupes</h3>
           <p className="muted friends-hint">
-            Chaque épisode coché par l'un est aussi coché pour l'autre, sauf s'il l'a déjà vu
-            dans son passage en cours. Décocher reste personnel. « Pause » : chacun avance seul.
+            Chaque épisode coché par un membre du groupe est aussi coché chez les autres, sauf
+            s'ils l'ont déjà vu dans leur passage en cours. Décocher reste personnel.
+            « Pause » : tu avances seul. Pour inviter quelqu'un, ouvre la série.
           </p>
-          {s.shared.map((sh) => (
-            <ShareRow key={sh.id} sh={sh}
-              label={<>avec <strong>{sh.username}</strong>{sh.paused && " · en pause"}</>}>
-              <ShareActions sh={{ ...sh, pending: false, incoming: false }} />
+          {s.shared.map((g) => (
+            <ShareRow key={g.id} g={g}
+              label={<>{memberNames(g) ? <>avec <strong>{memberNames(g)}</strong></> : "invitations en attente"}
+                {g.paused && " · en pause"}</>}>
+              <ShareActions g={g} />
             </ShareRow>
           ))}
         </section>
@@ -128,15 +131,15 @@ function PersonRow({ p, note, children }: { p: Person; note?: string; children: 
   );
 }
 
-function ShareRow({ sh, label, children }: { sh: ShareItem; label: React.ReactNode; children: React.ReactNode }) {
-  const url = posterUrl(sh.poster_path);
+function ShareRow({ g, label, children }: { g: ShareGroup; label: React.ReactNode; children: React.ReactNode }) {
+  const url = posterUrl(g.poster_path);
   return (
     <div className="friend-row">
       {/* L'aperçu TMDB bascule sur la page de la série si elle est déjà suivie. */}
-      <Link to={`/tmdb/tv/${sh.tmdb_id}`} className="friend-share">
+      <Link to={`/tmdb/tv/${g.tmdb_id}`} className="friend-share">
         {url ? <img src={url} alt="" /> : <span className="friend-poster-empty" />}
         <span className="friend-name">
-          {sh.title}<br /><span className="muted">{label}</span>
+          {g.title}<br /><span className="muted">{label}</span>
         </span>
       </Link>
       <span className="friend-actions">{children}</span>

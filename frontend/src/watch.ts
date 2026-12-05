@@ -14,10 +14,12 @@ import { signalerEchec } from "./toast";
  * La mutation reste « en cours » (`isPending`) jusqu'à la fin de cette relecture :
  * un bouton désactivé pendant ce temps ne peut pas rejouer une action périmée.
  */
-export function useOptimisticWatch<TData, TRes = unknown>({
+export function useOptimisticWatch<TData, TRes = unknown, TVar = void>({
   mutationFn, queryKey, update, echec, onSuccess, onDone,
 }: {
-  mutationFn: () => Promise<TRes>;
+  /** `TVar` : ce que l'écran affichait au clic (ex. le compteur), passé à `mutate` —
+   *  et non lu dans une fermeture, que la mise à jour optimiste aurait déjà modifiée. */
+  mutationFn: (v: TVar) => Promise<TRes>;
   /** Donnée du cache modifiée à l'avance (clé exacte). */
   queryKey: QueryKey;
   /** État attendu après l'action, calculé à partir de l'état affiché. */
@@ -29,7 +31,7 @@ export function useOptimisticWatch<TData, TRes = unknown>({
   onDone?: (res: TRes | undefined) => Promise<void> | void;
 }) {
   const qc = useQueryClient();
-  return useMutation<TRes, unknown, void, { precedent?: TData }>({
+  return useMutation<TRes, unknown, TVar, { precedent?: TData }>({
     mutationFn,
     onMutate: async () => {
       // évite qu'une réponse en vol écrase notre écriture

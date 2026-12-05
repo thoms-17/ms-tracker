@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "./api";
+import { api, ApiError } from "./api";
 import { refreshAfterWatch } from "./refresh";
 import { signalerEchec } from "./toast";
 
@@ -35,7 +35,11 @@ export function useSocialAction<T>(fn: (arg: T) => Promise<unknown>, echec: stri
       qc.invalidateQueries({ queryKey: ["shares"] }),
       refreshAfterWatch(qc),
     ]),
-    // echec vide : l'écran affiche lui-même l'erreur (pas de toast en plus)
-    onError: (e) => { if (echec) signalerEchec(e, echec); },
+    // echec vide : l'écran affiche lui-même l'erreur (pas de toast en plus). Un refus
+    // motivé du serveur (« déjà dans un autre groupe »…) est affiché tel quel.
+    onError: (e) => {
+      if (!echec) return;
+      signalerEchec(e, e instanceof ApiError && (e.status === 403 || e.status === 409) ? e.message : echec);
+    },
   });
 }

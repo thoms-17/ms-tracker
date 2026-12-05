@@ -4,7 +4,7 @@ import type {
   Recommendations,
   SearchItem,
   SeriesDetail,
-  SeriesShare,
+  ShareGroup,
   SeriesSummary,
   Social,
   Stats,
@@ -109,25 +109,32 @@ export const api = {
   autoSync: () => req<{ running: boolean }>("/sync/auto", { method: "POST" }),
 
   // mutations épisodes / séries
-  watchEpisode: (id: number) => req(`/episodes/${id}/watch`, { method: "POST" }),
+  /** `expected` : compteur affiché au clic ; le serveur ignore le clic s'il a changé
+   *  entre-temps (épisode reçu d'un membre du groupe). */
+  watchEpisode: (id: number, expected?: number) =>
+    req(`/episodes/${id}/watch${expected === undefined ? "" : `?expected=${expected}`}`, { method: "POST" }),
   // marque l'épisode + tous les précédents non vus de la série
   catchUpEpisode: (id: number) => req(`/episodes/${id}/catch-up`, { method: "POST" }),
   // Les retraits renvoient `untracked` : plus aucun visionnage → la série a quitté le suivi.
   removeEpisodeWatch: (id: number) => req<UnwatchResult>(`/episodes/${id}/watch`, { method: "DELETE" }),
   unwatchEpisode: (id: number) => req<UnwatchResult>(`/episodes/${id}/watches`, { method: "DELETE" }),
-  markNext: (uuid: string) => req(`/series/${uuid}/next`, { method: "POST" }),
+  /** `episodeId` : l'épisode affiché ; rien n'est fait s'il n'est plus le prochain. */
+  markNext: (uuid: string, episodeId?: number) =>
+    req(`/series/${uuid}/next${episodeId === undefined ? "" : `?episode_id=${episodeId}`}`, { method: "POST" }),
   // retire d'« En cours » le revisionnage en cours, jusqu'au prochain épisode coché
   dismissRewatch: (uuid: string) => req(`/series/${uuid}/rewatch/dismiss`, { method: "POST" }),
   markSeriesAll: (uuid: string) =>
     req<{ added: number; untracked: boolean }>(`/series/${uuid}/mark-all`, { method: "POST" }),
-  rewatchSeries: (uuid: string) =>
-    req<{ added: number; untracked: boolean }>(`/series/${uuid}/rewatch`, { method: "POST" }),
+  /** `expected` (ici et pour la saison) : visionnages complets affichés au clic. */
+  rewatchSeries: (uuid: string, expected?: number) =>
+    req<{ added: number; untracked: boolean }>(
+      `/series/${uuid}/rewatch${expected === undefined ? "" : `?expected=${expected}`}`, { method: "POST" }),
   removeSeriesWatch: (uuid: string) => req<UnwatchResult>(`/series/${uuid}/watch`, { method: "DELETE" }),
   unwatchSeries: (uuid: string) => req<UnwatchResult>(`/series/${uuid}/watches`, { method: "DELETE" }),
   markSeason: (uuid: string, s: number, watched: boolean) =>
     req<UnwatchResult>(`/series/${uuid}/seasons/${s}/mark?watched=${watched}`, { method: "POST" }),
-  rewatchSeason: (uuid: string, s: number) =>
-    req(`/series/${uuid}/seasons/${s}/rewatch`, { method: "POST" }),
+  rewatchSeason: (uuid: string, s: number, expected?: number) =>
+    req(`/series/${uuid}/seasons/${s}/rewatch${expected === undefined ? "" : `?expected=${expected}`}`, { method: "POST" }),
   removeSeasonWatch: (uuid: string, s: number) =>
     req<UnwatchResult>(`/series/${uuid}/seasons/${s}/watch`, { method: "DELETE" }),
 
@@ -175,7 +182,7 @@ export const api = {
     }),
   acceptFriend: (userId: number) => req(`/friends/${userId}/accept`, { method: "POST" }),
   removeFriend: (userId: number) => req(`/friends/${userId}`, { method: "DELETE" }),
-  seriesShares: (tmdbId: number) => req<SeriesShare[]>(`/tmdb/tv/${tmdbId}/shares`),
+  seriesShares: (tmdbId: number) => req<ShareGroup[]>(`/tmdb/tv/${tmdbId}/shares`),
   inviteToShare: (tmdbId: number, friendId: number) =>
     req<{ status: "pending" | "accepted" }>("/shares", {
       method: "POST",
@@ -188,6 +195,7 @@ export const api = {
   pauseShare: (id: number, paused: boolean) =>
     req(`/shares/${id}/pause?paused=${paused}`, { method: "POST" }),
   endShare: (id: number) => req(`/shares/${id}`, { method: "DELETE" }),
+  cancelInvite: (id: number, userId: number) => req(`/shares/${id}/members/${userId}`, { method: "DELETE" }),
 };
 
 export const posterUrl = (path: string | null, big = false) =>

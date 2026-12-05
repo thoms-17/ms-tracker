@@ -299,32 +299,33 @@ export interface Person {
   username: string;
 }
 
-/** Série partagée (ou proposée) avec un ami. */
-export interface ShareItem {
+/** Un autre membre (ou invité) d'un groupe de visionnage. */
+export interface GroupMember {
+  user_id: number;
+  username: string;
+  status: "pending" | "accepted";
+  paused: boolean;          // en pause : avance seul
+  invited_by_me: boolean;   // invitation envoyée par moi (annulable)
+}
+
+/** Groupe de visionnage d'une série (2 personnes ou plus), vu par moi. */
+export interface ShareGroup {
   id: number;
   tmdb_id: number;
   title: string | null;
   poster_path: string | null;
-  user_id: number;
-  username: string;
-  paused: boolean;   // en pause : chacun avance seul
-  ahead: number;     // épisodes que l'ami a vus et pas moi
+  status: "pending" | "accepted"; // ma place : invité ou membre
+  paused: boolean;                // je suis en pause
+  invited_by: string | null;      // qui m'a invité
+  ahead: number;                  // épisodes vus par un autre membre et jamais par moi
+  members: GroupMember[];         // les autres
 }
 
 export interface Social {
   friends: Person[];
   incoming: Person[];        // demandes d'ami reçues
   outgoing: Person[];        // demandes envoyées, en attente
-  share_invites: ShareItem[]; // invitations à un visionnage partagé reçues
-  shared: ShareItem[];       // visionnages partagés en cours
+  share_invites: ShareGroup[]; // invitations à un groupe reçues
+  shared: ShareGroup[];       // groupes dont je suis membre
 }
 
-export interface SeriesShare {
-  id: number;
-  status: "pending" | "accepted";
-  incoming: boolean;
-  user_id: number;
-  username: string;
-  paused: boolean;
-  ahead: number;
-}

@@ -149,7 +149,9 @@ def track_series(tmdb_id: int, body: TrackRequest | None = None, user_id: int = 
         if ep_id and body.catch_up:
             db.catch_up_episode(user_id, ep_id)
         elif ep_id:
-            db.add_episode_watch(user_id, ep_id)
+            # L'aperçu affiche tout à 0. Si l'épisode est déjà vu (un membre du groupe
+            # vient de le cocher, créant la série ici), le clic est déjà satisfait.
+            db.add_episode_watch(user_id, ep_id, expected=0)
     return UuidResponse(uuid=uuid)
 
 

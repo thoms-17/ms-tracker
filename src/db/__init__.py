@@ -35,7 +35,7 @@ from .reco import (cached_features, dismiss_recommendation, dismissed_keys,
                    save_features)
 from .schema import get_or_create_user, init_db
 from .social import (SocialError, accept_friend, accept_share, align_share,
-                     end_share, invite_to_share, remove_friend, request_friend,
+                     cancel_invite, end_share, invite_to_share, remove_friend, request_friend,
                      series_shares, set_share_paused, shared_with,
                      social_overview)
 from .tmdb import (add_movie_from_tmdb, add_series_from_tmdb,
@@ -61,7 +61,7 @@ __all__ = [
     # amis et visionnage partagé
     "SocialError", "request_friend", "accept_friend", "remove_friend", "social_overview",
     "series_shares", "shared_with", "invite_to_share", "accept_share", "end_share",
-    "align_share", "set_share_paused",
+    "align_share", "set_share_paused", "cancel_invite",
     # auth
     "verify_credentials", "set_password", "create_session", "delete_session",
     "delete_user_sessions", "user_id_for_session", "purge_expired_sessions",

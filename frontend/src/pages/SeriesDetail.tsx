@@ -59,12 +59,12 @@ function majEpisodes(d: Detail, ids: Set<number>, calc: (n: number) => number): 
 }
 
 /** Mutation optimiste sur des épisodes de la série `uuid` (voir useOptimisticWatch). */
-function useEpisodesWatch(
+function useEpisodesWatch<TVar = void>(
   uuid: string, ids: number[], calc: (n: number) => number,
-  mutationFn: () => Promise<unknown>, echec: string,
+  mutationFn: (v: TVar) => Promise<unknown>, echec: string,
   onDone: (res?: unknown) => Promise<void> | void,
 ) {
-  return useOptimisticWatch<Detail>({
+  return useOptimisticWatch<Detail, unknown, TVar>({
     mutationFn, queryKey: ["series", uuid],
     update: (d) => majEpisodes(d, new Set(ids), calc), echec, onDone,
   });
@@ -210,7 +210,9 @@ function Season({ uuid, se, open, withStills, avantNonVus, onChange }: {
   // « vue » ne complète que les épisodes à zéro ; « revu » ajoute un passage à tous
   const markWatched = useEpisodesWatch(uuid, ids, (n) => n || 1, () => api.markSeason(uuid, s, true), echec, onChange);
   const markUnwatched = useEpisodesWatch(uuid, ids, () => 0, () => api.markSeason(uuid, s, false), echec, onChange);
-  const rewatch = useEpisodesWatch(uuid, ids, (n) => n + 1, () => api.rewatchSeason(uuid, s), echec, onChange);
+  // `passes` affiché au clic : ignoré par le serveur si un membre du groupe vient de relancer la saison
+  const rewatch = useEpisodesWatch(uuid, ids, (n) => n + 1,
+    (shown: number) => api.rewatchSeason(uuid, s, shown), echec, onChange);
   const removeOne = useEpisodesWatch(uuid, ids, (n) => n - 1, () => api.removeSeasonWatch(uuid, s), echec, onChange);
   const done = se.watched === se.total;
   // Nombre de visionnages complets de la saison = min des compteurs de ses épisodes.
@@ -236,7 +238,7 @@ function Season({ uuid, se, open, withStills, avantNonVus, onChange }: {
             count={passes}
             kind="season"
             onComplete={() => markWatched.mutate()}
-            onRewatch={() => rewatch.mutate()}
+            onRewatch={() => rewatch.mutate(passes)}
             onRemoveOne={() => removeOne.mutate()}
             onRemoveAll={() => markUnwatched.mutate()}
           />
@@ -257,7 +259,10 @@ function Episode({ uuid, e, retard, onChange, still }: {
 }) {
   const id = e.episode_id;
   const echec = "Échec — visionnage non enregistré";
-  const add = useEpisodesWatch(uuid, [id], (n) => n + 1, () => api.watchEpisode(id), echec, onChange);
+  // compteur affiché au clic : si un membre du groupe vient de cocher l'épisode (écran
+  // pas encore relu), le serveur ignore le clic au lieu de compter un faux revisionnage
+  const add = useEpisodesWatch(uuid, [id], (n) => n + 1,
+    (shown: number) => api.watchEpisode(id, shown), echec, onChange);
   // les précédents non vus passent à 1, l'épisode ciblé est incrémenté
   const catchUp = useEpisodesWatch(
     uuid, [...retard.ids, id], (n) => n + 1, () => api.catchUpEpisode(id), echec, onChange);
@@ -268,7 +273,7 @@ function Episode({ uuid, e, retard, onChange, still }: {
 
   const onComplete = () => {
     if (retard.total > 0) setAsk(true); // des épisodes avant celui-ci ne sont pas vus
-    else add.mutate();
+    else add.mutate(e.watched_count);
   };
 
   return (
@@ -280,14 +285,14 @@ function Episode({ uuid, e, retard, onChange, still }: {
         count={e.watched_count}
         kind="episode"
         onComplete={onComplete}
-        onRewatch={() => add.mutate()}
+        onRewatch={() => add.mutate(e.watched_count)}
         onRemoveOne={() => removeOne.mutate()}
         onRemoveAll={() => removeAll.mutate()}
       />
       {ask && (
         <CatchUpModal
           code={num} before={retard.total} seasons={retard.saisons}
-          onOnlyThis={() => add.mutate()} onCatchUp={() => catchUp.mutate()}
+          onOnlyThis={() => add.mutate(e.watched_count)} onCatchUp={() => catchUp.mutate()}
           onClose={() => setAsk(false)}
         />
       )}

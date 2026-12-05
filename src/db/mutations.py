@@ -17,10 +17,33 @@ _LAST_EPISODE_WATCH = "SELECT id FROM watches WHERE episode_id=? ORDER BY watche
 _LAST_MOVIE_WATCH = "SELECT id FROM watches WHERE movie_uuid=? ORDER BY watched_at DESC, id DESC LIMIT 1"
 
 
-def add_episode_watch(user_id: int, episode_id: int, when: dt.datetime | None = None) -> None:
+def _count(conn, where: str, params: tuple) -> int:
+    """Nombre de visionnages répondant à la condition (sur la table watches)."""
+    return conn.execute(f"SELECT COUNT(*) FROM watches WHERE {where}", params).fetchone()[0]
+
+
+def _passes(conn, episodes_where: str, params: tuple) -> int:
+    """Visionnages complets d'un ensemble d'épisodes (alias `e`) : min de leurs compteurs."""
+    row = conn.execute(
+        "SELECT MIN(n) FROM (SELECT COUNT(w.id) AS n FROM episodes e "
+        f"LEFT JOIN watches w ON w.episode_id = e.id WHERE {episodes_where} GROUP BY e.id)",
+        params).fetchone()
+    return row[0] or 0
+
+
+def add_episode_watch(user_id: int, episode_id: int, when: dt.datetime | None = None,
+                      expected: int | None = None) -> None:
+    """+1 visionnage sur l'épisode.
+
+    `expected` : le nombre de visionnages que l'écran affichait au moment du clic. S'il
+    a changé depuis (un membre du groupe vient de cocher l'épisode, recopié ici), le
+    clic est ignoré : « vu » est déjà vrai, et ajouter compterait un faux revisionnage.
+    """
     with connect() as conn:
         if not owns_episode(conn, episode_id, user_id):
             raise NotOwned()
+        if expected is not None and _count(conn, "episode_id = ?", (episode_id,)) != expected:
+            return
         since = last_watch_id(conn)
         conn.execute(_ADD_EPISODE_WATCH, (episode_id, fmt(when) or now()))
         share_new_watches(conn, user_id, _series_of_episode(conn, episode_id), since)
@@ -168,13 +191,17 @@ def mark_series(user_id: int, series_uuid: str) -> int:
         return added
 
 
-def rewatch_series(user_id: int, series_uuid: str) -> int:
+def rewatch_series(user_id: int, series_uuid: str, expected: int | None = None) -> int:
     """Revoit toute la série : +1 visionnage sur chaque épisode régulier déjà sorti.
 
-    Renvoie le nombre d'épisodes concernés."""
+    `expected` : nombre de visionnages complets affiché au clic ; ignoré s'il a changé
+    entre-temps (cf. add_episode_watch). Renvoie le nombre d'épisodes concernés."""
     with connect() as conn:
         if not owns_series(conn, series_uuid, user_id):
             raise NotOwned()
+        if expected is not None and _passes(
+                conn, _AIRED_REGULAR, (series_uuid, dt.date.today().isoformat())) != expected:
+            return 0
         since = last_watch_id(conn)
         added = conn.execute(
             "INSERT INTO watches(target_type,episode_id,watched_at) "
@@ -218,11 +245,17 @@ def set_series_unwatched(user_id: int, series_uuid: str) -> bool:
         return _untrack_if_unwatched(conn, series_uuid)
 
 
-def rewatch_season(user_id: int, series_uuid: str, season_number: int) -> None:
-    """Ajoute +1 visionnage à CHAQUE épisode de la saison (même déjà vus)."""
+def rewatch_season(user_id: int, series_uuid: str, season_number: int,
+                   expected: int | None = None) -> None:
+    """Ajoute +1 visionnage à CHAQUE épisode de la saison (même déjà vus).
+
+    `expected` : nombre de visionnages complets de la saison affiché au clic ; ignoré
+    s'il a changé entre-temps (cf. add_episode_watch)."""
     with connect() as conn:
         if not owns_series(conn, series_uuid, user_id):
             raise NotOwned()
+        if expected is not None and _passes(conn, _SEASON_EPISODES, (series_uuid, season_number)) != expected:
+            return
         since = last_watch_id(conn)
         conn.execute(
             "INSERT INTO watches(target_type,episode_id,watched_at) "

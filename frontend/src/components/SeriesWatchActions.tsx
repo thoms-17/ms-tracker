@@ -42,7 +42,7 @@ export default function SeriesWatchActions({ s, onDone, onAllWatched, children }
         })} />}
       {s.passes > 0 && (
         <IconAction icon={<IconRepeat />} label="Revoir" confirm="Confirmer" disabled={busy}
-          onClick={run(api.rewatchSeries)} title="Revoir toute la série : +1 sur chaque épisode sorti" />
+          onClick={run((uuid) => api.rewatchSeries(uuid, s.passes))} title="Revoir toute la série : +1 sur chaque épisode sorti" />
       )}
       {s.passes > 1 && (
         <IconAction icon={<IconMinus />} label="Enlever 1" disabled={busy}

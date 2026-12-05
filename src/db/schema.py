@@ -143,22 +143,28 @@ CREATE TABLE IF NOT EXISTS friendships (
     FOREIGN KEY(requester_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY(addressee_id) REFERENCES users(id) ON DELETE CASCADE
 );
-CREATE TABLE IF NOT EXISTS shared_series (
+-- Visionnage partagé : un groupe par série (TMDB), de 2 personnes ou plus.
+CREATE TABLE IF NOT EXISTS watch_groups (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     tmdb_id     INTEGER NOT NULL,          -- chaque compte a sa copie : on partage la série TMDB
-    inviter_id  INTEGER NOT NULL,
-    invitee_id  INTEGER NOT NULL,
-    status      TEXT NOT NULL,             -- 'pending' | 'accepted'
     title       TEXT,                      -- pour afficher l'invitation chez l'invité
     poster_path TEXT,
-    paused      INTEGER DEFAULT 0,         -- 1 : chacun avance seul, rien n'est recopié
-    created_at  TEXT,
-    UNIQUE (tmdb_id, inviter_id, invitee_id),
-    FOREIGN KEY(inviter_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY(invitee_id) REFERENCES users(id) ON DELETE CASCADE
+    created_at  TEXT
 );
+CREATE TABLE IF NOT EXISTS watch_group_members (
+    group_id    INTEGER NOT NULL,
+    user_id     INTEGER NOT NULL,
+    status      TEXT NOT NULL,             -- 'pending' (invité) | 'accepted' (membre)
+    invited_by  INTEGER,                   -- qui l'a invité (NULL : créateur du groupe)
+    paused      INTEGER DEFAULT 0,         -- 1 : avance seul, n'envoie ni ne reçoit rien
+    created_at  TEXT,
+    PRIMARY KEY (group_id, user_id),
+    FOREIGN KEY(group_id) REFERENCES watch_groups(id) ON DELETE CASCADE,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_group_tmdb ON watch_groups(tmdb_id);
+CREATE INDEX IF NOT EXISTS idx_group_member_user ON watch_group_members(user_id);
 CREATE INDEX IF NOT EXISTS idx_friend_addressee ON friendships(addressee_id);
-CREATE INDEX IF NOT EXISTS idx_share_tmdb ON shared_series(tmdb_id);
 CREATE INDEX IF NOT EXISTS idx_watch_ep ON watches(episode_id);
 CREATE INDEX IF NOT EXISTS idx_watch_mv ON watches(movie_uuid);
 CREATE INDEX IF NOT EXISTS idx_ep_series ON episodes(series_uuid);
@@ -193,9 +199,84 @@ def init_db() -> None:
         conn.execute(
             "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email IS NOT NULL"
         )
-        # Visionnage partagé : pause (bases créées avec la toute première version des partages)
-        ensure_column(conn, "shared_series", "paused", "INTEGER DEFAULT 0")
+        # Visionnage partagé : les partages à deux (1.13) deviennent des groupes
+        _migrate_shares_to_groups(conn)
         _migrate_multiuser(conn)
+
+
+def _migrate_shares_to_groups(conn: sqlite3.Connection) -> None:
+    """Convertit les partages à deux (`shared_series`, 1.13) en groupes, puis supprime
+    l'ancienne table. Idempotent : ne fait rien une fois la table supprimée.
+
+    Par série, les partages acceptés qui se touchent forment UN groupe (Alice–Bob et
+    Alice–Chloé → Alice, Bob, Chloé). Un membre est en pause si tous ses partages
+    l'étaient. Une invitation en attente rejoint le groupe de celui qui l'a envoyée
+    (créé pour lui s'il n'en a pas), sauf si l'invité est déjà membre d'un groupe.
+    """
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='shared_series'").fetchone():
+        return
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(shared_series)")}
+    paused_col = "paused" if "paused" in cols else "0"
+    rows = conn.execute(
+        f"SELECT tmdb_id, inviter_id, invitee_id, status, title, poster_path, {paused_col}, created_at "
+        "FROM shared_series ORDER BY id").fetchall()
+
+    by_series: dict[int, list] = {}
+    for r in rows:
+        by_series.setdefault(r[0], []).append(r)
+    for tmdb_id, pairs in by_series.items():
+        parent: dict[int, int] = {}
+
+        def find(u: int) -> int:
+            while parent.setdefault(u, u) != u:
+                u = parent[u]
+            return u
+
+        accepted = [p for p in pairs if p[3] == "accepted"]
+        for p in accepted:
+            parent[find(p[1])] = find(p[2])
+        # pause : tous les partages du membre l'étaient
+        paused: dict[int, bool] = {}
+        for p in accepted:
+            for u in (p[1], p[2]):
+                paused[u] = paused.get(u, True) and bool(p[6])
+
+        title, poster, created = pairs[0][4], pairs[0][5], pairs[0][7]
+        group_of_root: dict[int, int] = {}
+        member_group: dict[int, int] = {}
+
+        def new_group() -> int:
+            return conn.execute(
+                "INSERT INTO watch_groups(tmdb_id, title, poster_path, created_at) VALUES (?,?,?,?)",
+                (tmdb_id, title, poster, created)).lastrowid
+
+        for u in list(paused):
+            root = find(u)
+            if root not in group_of_root:
+                group_of_root[root] = new_group()
+            gid = group_of_root[root]
+            conn.execute(
+                "INSERT INTO watch_group_members(group_id, user_id, status, paused, created_at) "
+                "VALUES (?,?,'accepted',?,?)", (gid, u, int(paused[u]), created))
+            member_group[u] = gid
+
+        for p in pairs:
+            if p[3] == "accepted":
+                continue
+            inviter, invitee = p[1], p[2]
+            if invitee in member_group:
+                continue  # déjà dans un groupe pour cette série
+            gid = member_group.get(inviter)
+            if gid is None:
+                gid = new_group()
+                conn.execute(
+                    "INSERT INTO watch_group_members(group_id, user_id, status, created_at) "
+                    "VALUES (?,?,'accepted',?)", (gid, inviter, p[7]))
+                member_group[inviter] = gid
+            conn.execute(
+                "INSERT OR IGNORE INTO watch_group_members(group_id, user_id, status, invited_by, created_at) "
+                "VALUES (?,?,'pending',?,?)", (gid, invitee, inviter, p[7]))
+    conn.execute("DROP TABLE shared_series")
 
 
 def get_or_create_user(conn: sqlite3.Connection, username: str) -> int:

@@ -99,10 +99,12 @@ def test_share_needs_friendship(client, sql, monkeypatch):
 
     client.user = BOB
     invite = client.get("/api/friends").json()["share_invites"]
-    assert [(i["title"], i["username"]) for i in invite] == [("Pas encore suivie", "alice"), ("Série 100", "alice")]
+    assert [(i["title"], i["invited_by"]) for i in invite] == [("Pas encore suivie", "alice"), ("Série 100", "alice")]
     assert client.get("/api/tmdb/tv/100/shares").json() == [
-        {"id": invite[1]["id"], "status": "pending", "incoming": True, "user_id": ALICE, "username": "alice",
-         "paused": False, "ahead": 0}]
+        {"id": invite[1]["id"], "tmdb_id": 100, "title": "Série 100", "poster_path": None,
+         "status": "pending", "paused": False, "invited_by": "alice", "ahead": 0,
+         "members": [{"user_id": ALICE, "username": "alice", "status": "accepted", "paused": False,
+                      "invited_by_me": False}]}]
 
 
 def test_watches_are_copied_both_ways_creating_the_series_if_needed(client, sql):
@@ -270,10 +272,16 @@ def test_pause_lets_each_one_advance_alone(client, sql):
     assert counts_of(client, BOB, b) == {(1, 1): 0, (1, 2): 0, (1, 3): 0}
     assert [s["shared_with"] for s in client.get("/api/series").json()] == [[]]   # pas de tag en pause
 
-    client.user = BOB                                  # l'un ou l'autre peut relancer
+    client.user = BOB                                  # la pause est personnelle : Bob n'y peut rien
     assert client.post(f"/api/shares/{sid}/pause?paused=false").status_code == 204
     watch(client, ALICE, a, 1, 2)
-    assert counts_of(client, BOB, b) == {(1, 1): 0, (1, 2): 1, (1, 3): 0}
+    assert counts_of(client, BOB, b) == {(1, 1): 0, (1, 2): 0, (1, 3): 0}
+    watch(client, BOB, b, 1, 3)                        # ni dans un sens ni dans l'autre
+    assert counts_of(client, ALICE, a)[(1, 3)] == 0
+
+    assert client.post(f"/api/shares/{sid}/pause?paused=false").status_code == 204   # Alice reprend
+    watch(client, ALICE, a, 1, 2)
+    assert counts_of(client, BOB, b) == {(1, 1): 0, (1, 2): 1, (1, 3): 1}
 
     client.user = CAROL
     assert client.post(f"/api/shares/{sid}/pause?paused=true").status_code == 404
@@ -389,3 +397,327 @@ def test_rewatching_the_whole_series_together(client, sql):
     assert counts_of(client, BOB, b) == {(1, 1): 2, (1, 2): 2}
     client.delete(f"/api/series/{a}/watches")            # retrait : personnel
     assert counts_of(client, BOB, b) == {(1, 1): 2, (1, 2): 2}
+
+
+# ------------------------------------------------------------- groupes ---
+
+DAVE = 4
+
+
+def friends(client, sql, *pairs):
+    """Crée carol et dave puis rend amies les paires données (ids)."""
+    sql("INSERT INTO users(username) VALUES ('carol')")
+    sql("INSERT INTO users(username) VALUES ('dave')")
+    for a, b in pairs:
+        sql("INSERT INTO friendships(requester_id, addressee_id, status) VALUES (?,?,'accepted')", (a, b))
+
+
+def invite(client, by, friend, tmdb_id=100):
+    client.user = by
+    r = client.post("/api/shares", json={"tmdb_id": tmdb_id, "friend_id": friend})
+    client.user = ALICE
+    return r.json()["status"] if r.status_code == 200 else r.status_code
+
+
+def join(client, user, align=False):
+    client.user = user
+    gid = client.get("/api/friends").json()["share_invites"][0]["id"]
+    r = client.post(f"/api/shares/{gid}/accept?align={str(align).lower()}")
+    client.user = ALICE
+    return gid, r
+
+
+def group_of(client, user, tmdb_id=100):
+    client.user = user
+    g = [x for x in client.get(f"/api/tmdb/tv/{tmdb_id}/shares").json() if x["status"] == "accepted"]
+    client.user = ALICE
+    return g[0] if g else None
+
+
+def test_a_group_of_three_keeps_everyone_in_sync(client, sql):
+    """Bob n'est pas ami avec Carol : dans le groupe d'Alice, ce que chacun coche
+    arrive chez les deux autres, sans doublon."""
+    a = make_series(ALICE, seasons={1: 3})
+    b = make_series(BOB, seasons={1: 3})
+    friends(client, sql, (ALICE, BOB), (ALICE, CAROL))
+    assert invite(client, ALICE, BOB) == "pending"
+    assert invite(client, ALICE, CAROL) == "pending"
+    gid, r = join(client, BOB)
+    assert r.status_code == 200
+    assert join(client, CAROL)[0] == gid                # un seul groupe
+
+    watch(client, BOB, b, 1, 1)
+    c = db.series_uuid_by_tmdb(CAROL, 100)              # copie créée chez Carol
+    assert counts_of(client, ALICE, a) == {(1, 1): 1, (1, 2): 0, (1, 3): 0}
+    assert counts_of(client, CAROL, c) == {(1, 1): 1, (1, 2): 0, (1, 3): 0}   # Bob → Carol, sans être amis
+    watch(client, CAROL, c, 1, 2)
+    assert counts_of(client, ALICE, a) == {(1, 1): 1, (1, 2): 1, (1, 3): 0}
+    assert counts_of(client, BOB, b) == {(1, 1): 1, (1, 2): 1, (1, 3): 0}
+    client.user = BOB
+    assert client.get("/api/series").json()[0]["shared_with"] == ["alice", "carol"]
+    members = group_of(client, ALICE)["members"]
+    assert [(m["username"], m["status"]) for m in members] == [("bob", "accepted"), ("carol", "accepted")]
+
+
+def test_any_member_can_invite_their_own_friends(client, sql):
+    a = make_series(ALICE, seasons={1: 2})
+    friends(client, sql, (ALICE, BOB), (BOB, DAVE))
+    invite(client, ALICE, BOB)
+    join(client, BOB)
+    assert invite(client, BOB, DAVE) == "pending"       # Dave est ami de Bob, pas d'Alice
+    client.user = DAVE
+    inv = client.get("/api/friends").json()["share_invites"][0]
+    assert inv["invited_by"] == "bob"
+    assert [m["username"] for m in inv["members"]] == ["alice", "bob"]
+    join(client, DAVE)
+    watch(client, ALICE, a, 1, 1)
+    assert counts_of(client, DAVE, db.series_uuid_by_tmdb(DAVE, 100)) == {(1, 1): 1, (1, 2): 0}
+    # Alice ne peut pas inviter Dave elle-même (pas amis)
+    assert invite(client, ALICE, DAVE) == 403
+
+
+def test_one_group_per_series(client, sql):
+    make_series(ALICE)
+    make_series(CAROL)
+    friends(client, sql, (ALICE, BOB), (CAROL, BOB), (ALICE, CAROL))
+    invite(client, ALICE, BOB)
+    join(client, BOB)
+    assert invite(client, ALICE, BOB) == 409            # déjà dans le groupe
+    assert invite(client, BOB, ALICE) == 409
+    assert invite(client, CAROL, BOB) == 409            # Bob a déjà son groupe pour cette série
+    # Bob invite Carol : elle rejoint le même groupe, pas un second
+    assert invite(client, BOB, CAROL) == "pending"
+    assert join(client, CAROL)[1].status_code == 200
+    assert len(group_of(client, ALICE)["members"]) == 2
+    assert sql("SELECT COUNT(*) FROM watch_groups") == [(1,)]
+
+
+def test_accepting_a_second_group_is_refused(client, sql):
+    """Alice, invitée par Carol, crée entre-temps son propre groupe : elle doit le
+    quitter avant de pouvoir rejoindre celui de Carol."""
+    make_series(ALICE)
+    make_series(CAROL)
+    friends(client, sql, (ALICE, BOB), (ALICE, CAROL))
+    invite(client, CAROL, ALICE)
+    invite(client, ALICE, BOB)                          # Alice crée son groupe avec Bob
+    client.user = ALICE
+    invites = client.get("/api/friends").json()["share_invites"]
+    assert [i["invited_by"] for i in invites] == ["carol"]
+    r = client.post(f"/api/shares/{invites[0]['id']}/accept")
+    assert r.status_code == 409 and "quitte" in r.json()["detail"]
+    # une fois son groupe quitté, elle peut rejoindre Carol (son autre invitation tombe)
+    client.delete(f"/api/shares/{group_of(client, ALICE)['id']}")
+    client.user = ALICE
+    assert client.post(f"/api/shares/{invites[0]['id']}/accept").status_code == 200
+    assert [m["username"] for m in group_of(client, ALICE)["members"]] == ["carol"]
+
+
+def test_invitation_from_a_friend_counts_as_acceptance(client, sql):
+    make_series(ALICE)
+    friends(client, sql, (ALICE, BOB))
+    invite(client, ALICE, BOB)
+    assert invite(client, BOB, ALICE) == "accepted"     # Bob l'invite à son tour : il rejoint
+    assert group_of(client, BOB)["members"][0]["username"] == "alice"
+
+
+def test_leaving_keeps_the_others_together(client, sql):
+    a = make_series(ALICE, seasons={1: 2})
+    b = make_series(BOB, seasons={1: 2})
+    friends(client, sql, (ALICE, BOB), (ALICE, CAROL))
+    invite(client, ALICE, BOB)
+    invite(client, ALICE, CAROL)
+    gid, _ = join(client, BOB)
+    join(client, CAROL)
+    client.user = ALICE
+    assert client.delete(f"/api/shares/{gid}").status_code == 204   # Alice part
+    watch(client, BOB, b, 1, 1)
+    c = db.series_uuid_by_tmdb(CAROL, 100)
+    assert counts_of(client, CAROL, c) == {(1, 1): 1, (1, 2): 0}    # Bob et Carol continuent
+    assert counts_of(client, ALICE, a) == {(1, 1): 0, (1, 2): 0}    # plus rien pour Alice
+    client.user = CAROL
+    assert client.delete(f"/api/shares/{gid}").status_code == 204   # dernier duo : le groupe s'éteint
+    assert sql("SELECT COUNT(*) FROM watch_groups") == [(0,)]
+
+
+def test_cancelling_an_invitation_and_lonely_groups(client, sql):
+    make_series(ALICE)
+    friends(client, sql, (ALICE, BOB), (ALICE, CAROL))
+    invite(client, ALICE, BOB)
+    invite(client, ALICE, CAROL)
+    gid = group_of(client, ALICE)["id"]
+    client.user = BOB
+    assert client.delete(f"/api/shares/{gid}/members/{CAROL}").status_code == 404   # pas son invitation
+    client.user = ALICE
+    assert client.delete(f"/api/shares/{gid}/members/{CAROL}").status_code == 204
+    assert [m["username"] for m in group_of(client, ALICE)["members"]] == ["bob"]
+    client.user = BOB                                   # Bob refuse : plus personne, groupe dissous
+    assert client.delete(f"/api/shares/{gid}").status_code == 204
+    assert sql("SELECT COUNT(*) FROM watch_groups") == [(0,)]
+
+
+def test_unfriending_only_ends_a_duo(client, sql):
+    make_series(ALICE)
+    friends(client, sql, (ALICE, BOB), (ALICE, CAROL))
+    invite(client, ALICE, BOB)
+    invite(client, ALICE, CAROL)
+    gid, _ = join(client, BOB)
+    join(client, CAROL)
+    client.delete(f"/api/friends/{BOB}")                # groupe à trois : il continue
+    assert [m["username"] for m in group_of(client, ALICE)["members"]] == ["bob", "carol"]
+    client.user = CAROL
+    client.delete(f"/api/shares/{gid}")                 # Carol part : reste Alice et Bob
+    client.user = ALICE
+    assert [m["username"] for m in group_of(client, ALICE)["members"]] == ["bob"]
+    sql("INSERT INTO friendships(requester_id, addressee_id, status) VALUES (?,?,'accepted')", (ALICE, BOB))
+    client.delete(f"/api/friends/{BOB}")                # plus qu'un duo : il s'arrête
+    assert group_of(client, ALICE) is None
+
+
+def test_pending_invitations_fall_when_unfriending(client, sql):
+    make_series(ALICE)
+    friends(client, sql, (ALICE, BOB))
+    invite(client, ALICE, BOB)
+    client.delete(f"/api/friends/{BOB}")
+    client.user = BOB
+    assert client.get("/api/friends").json()["share_invites"] == []
+    assert sql("SELECT COUNT(*) FROM watch_groups") == [(0,)]
+
+
+def test_pause_in_a_group_only_concerns_the_paused_member(client, sql):
+    a = make_series(ALICE, seasons={1: 2})
+    friends(client, sql, (ALICE, BOB), (ALICE, CAROL))
+    invite(client, ALICE, BOB)
+    invite(client, ALICE, CAROL)
+    gid, _ = join(client, BOB)
+    join(client, CAROL)
+    client.user = CAROL
+    client.post(f"/api/shares/{gid}/pause?paused=true")
+    watch(client, ALICE, a, 1, 1)
+    assert db.series_uuid_by_tmdb(CAROL, 100) is None   # Carol ne reçoit rien
+    assert counts_of(client, BOB, db.series_uuid_by_tmdb(BOB, 100)) == {(1, 1): 1, (1, 2): 0}
+    client.user = BOB
+    assert client.get("/api/series").json()[0]["shared_with"] == ["alice"]   # Carol en pause : pas de tag
+    assert [m["paused"] for m in group_of(client, BOB)["members"]] == [False, True]
+
+
+def test_align_with_the_whole_group(client, sql):
+    """Rattraper : tout ce qu'au moins un autre membre a vu et que je n'ai jamais vu."""
+    a = make_series(ALICE, seasons={1: 3})
+    b = make_series(BOB, seasons={1: 3})
+    friends(client, sql, (ALICE, BOB), (ALICE, CAROL))
+    watch(client, ALICE, a, 1, 1)
+    watch(client, BOB, b, 1, 2)
+    invite(client, ALICE, BOB)
+    join(client, BOB)
+    invite(client, ALICE, CAROL)
+    client.user = CAROL
+    assert client.get("/api/friends").json()["share_invites"][0]["ahead"] == 2
+    _, r = join(client, CAROL, align=True)
+    assert r.json() == {"added": 2}
+    assert counts_of(client, CAROL, db.series_uuid_by_tmdb(CAROL, 100)) == {(1, 1): 1, (1, 2): 1, (1, 3): 0}
+    assert counts_of(client, ALICE, a) == {(1, 1): 1, (1, 2): 0, (1, 3): 0}   # rien recopié
+
+
+def test_existing_pair_shares_become_groups(tmp_path, monkeypatch):
+    """Migration 1.13 → groupes : Alice–Bob et Alice–Carol (acceptés) forment un groupe
+    à trois ; l'invitation en attente de Dave rejoint celui d'Alice."""
+    import sqlite3
+    from src.db import connection
+    path = str(tmp_path / "old.db")
+    monkeypatch.setattr(connection, "DB_PATH", path)
+    conn = sqlite3.connect(path)
+    conn.executescript("""
+        CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT);
+        INSERT INTO users(username) VALUES ('alice'), ('bob'), ('carol'), ('dave');
+        CREATE TABLE shared_series (id INTEGER PRIMARY KEY AUTOINCREMENT, tmdb_id INTEGER NOT NULL,
+            inviter_id INTEGER NOT NULL, invitee_id INTEGER NOT NULL, status TEXT NOT NULL,
+            title TEXT, poster_path TEXT, paused INTEGER DEFAULT 0, created_at TEXT);
+        INSERT INTO shared_series(tmdb_id, inviter_id, invitee_id, status, title, paused) VALUES
+            (100, 1, 2, 'accepted', 'Série 100', 1),
+            (100, 1, 3, 'accepted', 'Série 100', 0),
+            (100, 1, 4, 'pending',  'Série 100', 0),
+            (200, 2, 3, 'pending',  'Série 200', 0);
+    """)
+    conn.commit(); conn.close()
+    db.init_db()
+    db.init_db()                                        # idempotent
+    conn = sqlite3.connect(path)
+    rows = conn.execute("SELECT g.tmdb_id, m.user_id, m.status, m.paused, m.invited_by FROM watch_groups g "
+                        "JOIN watch_group_members m ON m.group_id = g.id ORDER BY 1, 2").fetchall()
+    assert conn.execute("SELECT COUNT(*) FROM watch_groups").fetchone()[0] == 2
+    assert not conn.execute("SELECT 1 FROM sqlite_master WHERE name='shared_series'").fetchone()
+    conn.close()
+    assert rows == [
+        (100, 1, "accepted", 0, None),                  # un partage actif sur deux : pas en pause
+        (100, 2, "accepted", 1, None),                  # son seul partage était en pause
+        (100, 3, "accepted", 0, None),
+        (100, 4, "pending", 0, 1),
+        (200, 2, "accepted", 0, None),
+        (200, 3, "pending", 0, 2),
+    ]
+
+
+# --------------------------------------------- écran pas encore actualisé ---
+
+def test_ticking_an_episode_already_received_from_the_group(client, sql):
+    """Alice coche E1 ; Bob, dont l'écran montre encore E1 non vu, le coche aussi :
+    pas de faux revisionnage chez Bob (le clic voulait dire « vu », c'est déjà le cas)."""
+    a = make_series(ALICE, seasons={1: 3})
+    b = make_series(BOB, seasons={1: 3})
+    befriend(client, sql)
+    share(client)
+    watch(client, ALICE, a, 1, 1)
+    client.user = BOB
+    assert client.post(f"/api/episodes/{ep(b, 1, 1, BOB)}/watch?expected=0").status_code == 204
+    assert counts_of(client, BOB, b)[(1, 1)] == 1
+    # « Revu » sur un écran à jour reste possible
+    client.user = BOB
+    client.post(f"/api/episodes/{ep(b, 1, 1, BOB)}/watch?expected=1")
+    assert counts_of(client, BOB, b)[(1, 1)] == 2
+
+
+def test_next_episode_button_on_a_stale_card(client, sql):
+    """La carte de Bob affiche encore « S01E01 » alors qu'Alice vient de le cocher :
+    le bouton ne doit pas cocher S01E02 à la place."""
+    a = make_series(ALICE, seasons={1: 3})
+    b = make_series(BOB, seasons={1: 3})
+    befriend(client, sql)
+    share(client)
+    client.user = BOB
+    shown = client.get("/api/series").json()[0]["next_episode"]["episode_id"]   # S01E01
+    watch(client, ALICE, a, 1, 1)
+    client.user = BOB
+    assert client.post(f"/api/series/{b}/next?episode_id={shown}").status_code == 204
+    assert counts_of(client, BOB, b) == {(1, 1): 1, (1, 2): 0, (1, 3): 0}
+
+
+def test_rewatching_a_season_or_series_on_a_stale_screen(client, sql):
+    a = make_series(ALICE, seasons={1: 2})
+    b = make_series(BOB, seasons={1: 2})
+    see_all(client, ALICE, a, [1])
+    see_all(client, BOB, b, [1])
+    befriend(client, sql)
+    share(client)
+    client.post(f"/api/series/{a}/seasons/1/rewatch?expected=1")       # Alice relance la saison
+    assert counts_of(client, BOB, b) == {(1, 1): 2, (1, 2): 2}
+    client.user = BOB                                                  # Bob voyait encore « vue 1 fois »
+    client.post(f"/api/series/{b}/seasons/1/rewatch?expected=1")
+    client.post(f"/api/series/{b}/rewatch?expected=1")
+    assert counts_of(client, BOB, b) == {(1, 1): 2, (1, 2): 2}
+
+
+def test_ticking_from_a_stale_preview_after_the_group_created_the_series(client, sql, monkeypatch):
+    """Bob regarde l'aperçu de la série (pas encore suivie) ; Alice coche E1, ce qui crée
+    sa copie ; Bob, sans recharger, coche E1 depuis l'aperçu : 1 visionnage, pas 2."""
+    a = make_series(ALICE, seasons={1: 3})
+    befriend(client, sql)
+    share(client)
+    monkeypatch.setattr(enrich, "get_api_key", lambda: "clé")
+    monkeypatch.setattr(enrich, "fetch_tv_meta", lambda tmdb_id, key: {"title": "Série 100"})
+    monkeypatch.setattr(enrich, "fetch_tv_structure", lambda tmdb_id, key: [
+        {"season_number": 1, "episodes": [{"episode_number": n, "name": None, "runtime": None,
+                                           "air_date": None} for n in (1, 2, 3)]}])
+    watch(client, ALICE, a, 1, 1)                      # crée la copie de Bob, E1 coché
+    client.user = BOB
+    uuid = client.post("/api/tmdb/tv/100/track", json={"mark_season": 1, "mark_number": 1}).json()["uuid"]
+    assert counts_of(client, BOB, uuid) == {(1, 1): 1, (1, 2): 0, (1, 3): 0}

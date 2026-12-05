@@ -1,4 +1,4 @@
-"""Amis et visionnage partagé."""
+"""Amis et visionnage partagé (groupes de visionnage, un par série)."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from src import db, enrich
 
 from .. import deps
-from ..schemas import (AlignResult, FriendRequest, SeriesShare, ShareRequest, Social,
+from ..schemas import (AlignResult, FriendRequest, ShareGroup, ShareRequest, Social,
                        StatusResult)
 
 router = APIRouter(tags=["amis"])
@@ -44,14 +44,15 @@ def remove_friend(other_id: int, user_id: int = Uid):
     db.remove_friend(user_id, other_id)
 
 
-@router.get("/tmdb/tv/{tmdb_id}/shares", response_model=list[SeriesShare])
+@router.get("/tmdb/tv/{tmdb_id}/shares", response_model=list[ShareGroup])
 def series_shares(tmdb_id: int, user_id: int = Uid):
+    """Mon groupe pour cette série (s'il existe), puis les invitations reçues."""
     return db.series_shares(user_id, tmdb_id)
 
 
 @router.post("/shares", response_model=StatusResult)
 def invite(body: ShareRequest, user_id: int = Uid):
-    """Invite un ami à regarder une série avec soi (suivie ou pas encore)."""
+    """Invite un ami dans son groupe pour la série (créé au besoin ; suivie ou pas encore)."""
     title = poster = None
     if not db.series_uuid_by_tmdb(user_id, body.tmdb_id):
         # pas encore suivie : titre et affiche viennent de TMDB (appel réseau hors transaction)
@@ -66,23 +67,32 @@ def invite(body: ShareRequest, user_id: int = Uid):
 
 @router.post("/shares/{share_id}/accept", response_model=AlignResult)
 def accept_share(share_id: int, align: bool = False, user_id: int = Uid):
-    """Accepte une invitation ; `align=true` : se met en même temps au niveau de l'ami."""
-    return AlignResult(added=db.accept_share(user_id, share_id, align))
+    """Rejoint le groupe ; `align=true` : se met en même temps au niveau du groupe."""
+    try:
+        return AlignResult(added=db.accept_share(user_id, share_id, align))
+    except db.SocialError as e:
+        raise _refused(e)
 
 
 @router.post("/shares/{share_id}/align", response_model=AlignResult)
 def align_share(share_id: int, user_id: int = Uid):
-    """Marque comme vus les épisodes que l'ami a vus et pas moi."""
+    """Marque comme vus les épisodes qu'un autre membre a vus et pas moi."""
     return AlignResult(added=db.align_share(user_id, share_id))
 
 
 @router.post("/shares/{share_id}/pause", status_code=204)
 def pause_share(share_id: int, paused: bool = True, user_id: int = Uid):
-    """Met en pause (`paused=true`) ou relance (`paused=false`) un partage."""
+    """Me met en pause (`paused=true` : j'avance seul) ou me relance (`paused=false`)."""
     db.set_share_paused(user_id, share_id, paused)
 
 
 @router.delete("/shares/{share_id}", status_code=204)
 def end_share(share_id: int, user_id: int = Uid):
-    """Refuse, annule ou arrête un visionnage partagé."""
+    """Quitte le groupe ou refuse l'invitation ; les autres continuent ensemble."""
     db.end_share(user_id, share_id)
+
+
+@router.delete("/shares/{share_id}/members/{member_id}", status_code=204)
+def cancel_invite(share_id: int, member_id: int, user_id: int = Uid):
+    """Annule une invitation en attente que j'ai envoyée."""
+    db.cancel_invite(user_id, share_id, member_id)
