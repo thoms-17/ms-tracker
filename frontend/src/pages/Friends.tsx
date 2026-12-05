@@ -2,7 +2,9 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api, ApiError, posterUrl } from "../api";
 import BackLink from "../components/BackLink";
-import ShareActions, { Avatar, memberNames } from "../components/ShareActions";
+import ConfirmModal from "../components/ConfirmModal";
+import Avatar from "../components/Avatar";
+import ShareActions, { memberNames } from "../components/ShareActions";
 import Spinner from "../components/Spinner";
 import { useSocial, useSocialAction } from "../social";
 import type { Person, ShareGroup } from "../types";
@@ -57,7 +59,8 @@ export default function Friends() {
         ) : s.friends.map((p) => (
           <PersonRow key={p.user_id} p={p}>
             <ConfirmButton label="Retirer" onConfirm={() => remove.mutate(p.user_id)}
-              question={`Retirer ${p.username} ? Vos invitations en attente tombent, et un groupe où vous n'êtes que tous les deux s'arrête.`} />
+              title={`Retirer ${p.username} de tes amis ?`}
+              question="Vos invitations en attente tombent, et un groupe où vous n'êtes que tous les deux s'arrête." />
           </PersonRow>
         ))}
         {s.outgoing.map((p) => (
@@ -148,8 +151,19 @@ function ShareRow({ g, label, children }: { g: ShareGroup; label: React.ReactNod
 }
 
 /** Bouton d'une action qui casse un lien : demande confirmation avant d'agir. */
-function ConfirmButton({ label, question, onConfirm }: { label: string; question: string; onConfirm: () => void }) {
+function ConfirmButton({ label, title, question, onConfirm }: {
+  label: string; title: string; question: string; onConfirm: () => void;
+}) {
+  const [ask, setAsk] = useState(false);
   return (
-    <button className="btn" onClick={() => window.confirm(question) && onConfirm()}>{label}</button>
+    <>
+      <button className="btn" onClick={() => setAsk(true)}>{label}</button>
+      {ask && (
+        <ConfirmModal title={title} action={label} tone="danger" onConfirm={onConfirm}
+          onClose={() => setAsk(false)}>
+          {question}
+        </ConfirmModal>
+      )}
+    </>
   );
 }

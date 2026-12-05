@@ -1,4 +1,4 @@
-import Modal from "./Modal";
+import ConfirmModal from "./ConfirmModal";
 
 /**
  * « Rattraper les épisodes précédents ? » — proposé quand on coche un épisode
@@ -18,23 +18,13 @@ export default function CatchUpModal({ code, before, seasons, onOnlyThis, onCatc
 }) {
   const pluriel = before > 1;
   return (
-    <Modal onClose={onClose}>
-      <h3 className="modal-title">Rattraper les épisodes précédents ?</h3>
-      <p className="muted">
-        {before} épisode{pluriel ? "s" : ""} avant {code} {pluriel ? "ne sont pas vus" : "n'est pas vu"}
-        {seasons > 0 && (
-          <>, dont {seasons > 1 ? `ceux de ${seasons} saisons précédentes` : "ceux de la saison précédente"}</>
-        )}.
-        {" "}Veux-tu {pluriel ? "les" : "l'"} marquer comme vu{pluriel ? "s" : ""} aussi ?
-      </p>
-      <div className="modal-actions">
-        <button className="btn" onClick={() => { onOnlyThis(); onClose(); }}>
-          Seulement {code}
-        </button>
-        <button className="btn primary" onClick={() => { onCatchUp(); onClose(); }}>
-          Marquer les {before + 1} épisodes
-        </button>
-      </div>
-    </Modal>
+    <ConfirmModal title="Rattraper les épisodes précédents ?" action={`Marquer les ${before + 1} épisodes`}
+      onConfirm={onCatchUp} onClose={onClose} secondary={{ label: `Seulement ${code}`, onClick: onOnlyThis }}>
+      {before} épisode{pluriel ? "s" : ""} avant {code} {pluriel ? "ne sont pas vus" : "n'est pas vu"}
+      {seasons > 0 && (
+        <>, dont {seasons > 1 ? `ceux de ${seasons} saisons précédentes` : "ceux de la saison précédente"}</>
+      )}.
+      {" "}Veux-tu {pluriel ? "les" : "l'"} marquer comme vu{pluriel ? "s" : ""} aussi ?
+    </ConfirmModal>
   );
 }

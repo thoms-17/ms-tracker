@@ -124,7 +124,6 @@
   }
 
   /* Les messages passent au-dessus de la barre de navigation flottante */
-  /* Les messages passent au-dessus de la barre de navigation flottante */
   .toasts { bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
 
   /* Recherche : pas de champ dans le header ; elle est en haut de l'onglet « Découvrir » */

@@ -70,29 +70,4 @@
 }
 .chip.paused { background: rgba(255, 255, 255, 0.08); }
 .chip.pending { border-style: dashed; }
-
-/* Actions rondes à icône, libellé dessous (groupe, page Amis) */
 .round-actions { display: flex; gap: 4px; flex-shrink: 0; }
-.round-action {
-  display: flex; flex-direction: column; align-items: center; gap: 3px; width: 54px;
-  background: none; border: 0; padding: 0; cursor: pointer; color: var(--text);
-}
-.round-action:disabled { opacity: .5; cursor: default; }
-.round-circle {
-  position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
-  background: var(--glass); border: 1px solid var(--glass-brd);
-  transition: border-color .15s ease, transform .1s ease;
-}
-.round-action:hover .round-circle { border-color: rgba(255, 255, 255, 0.3); }
-.round-action:active .round-circle { transform: scale(0.93); }
-.round-action.primary .round-circle {
-  color: #fff; border-color: rgba(120, 180, 255, 0.55);
-  background: linear-gradient(160deg, rgba(57, 135, 229, 0.95), rgba(57, 135, 229, 0.72));
-}
-.round-action.danger .round-circle { color: #ff6b6b; border-color: rgba(255, 107, 107, 0.35); }
-.round-label { font-size: 11px; color: var(--muted); white-space: nowrap; }
-.round-badge {
-  position: absolute; top: -5px; right: -7px; min-width: 18px; height: 18px; padding: 0 5px;
-  border-radius: 9px; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
-  color: #fff; background: rgba(57, 135, 229, 0.95); border: 2px solid rgba(20, 22, 27, 0.95);
-}

@@ -30,11 +30,6 @@ export const IconUsers = ({ size = 20 }: P) => svg(size, <>
   <path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.9.8 3.1 2.6 3.5 5.2" />
 </>);
 export const IconPause = ({ size = 18 }: P) => svg(size, <path d="M9 5v14M15 5v14" />);
-export const IconResume = ({ size = 18 }: P) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" />
-  </svg>
-);
 export const IconLeave = ({ size = 18 }: P) => svg(size, <>
   <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /><path d="M10 16l-4-4 4-4M6 12h10" />
 </>);

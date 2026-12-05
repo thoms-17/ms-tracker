@@ -56,8 +56,6 @@
 .main-action.static { cursor: default; }
 .main-action.static:hover { border-color: rgba(27, 175, 122, 0.55); }
 .main-action.static:active { transform: none; }
-/* armé : en attente du second appui de confirmation */
-.main-action.armed { filter: none; border-color: #fff; box-shadow: 0 0 0 3px rgba(57, 135, 229, 0.45); }
 
 .icon-actions { display: flex; flex-wrap: wrap; gap: 12px 6px; }
 .icon-action {
@@ -75,11 +73,15 @@
 .icon-action:hover .icon-circle { border-color: rgba(255, 255, 255, 0.3); }
 .icon-action:active .icon-circle { transform: scale(0.94); }
 .icon-action:disabled { opacity: .5; cursor: default; }
-.icon-action.danger .icon-circle { color: #ff6b6b; }
-/* armé : en attente du second appui de confirmation */
-.icon-action.armed .icon-circle { color: #fff; background: rgba(255, 107, 107, 0.85); border-color: rgba(255, 150, 150, 0.7); }
-.icon-action.armed:not(.danger) .icon-circle { background: rgba(57, 135, 229, 0.85); border-color: rgba(120, 180, 255, 0.7); }
-.icon-action.armed .icon-label { color: var(--text); font-weight: 600; }
+.icon-action.danger .icon-circle { color: #ff6b6b; border-color: rgba(255, 107, 107, 0.35); }
+.icon-action.primary .icon-circle {
+  color: #fff; border-color: rgba(120, 180, 255, 0.55);
+  background: linear-gradient(160deg, rgba(57, 135, 229, 0.95), rgba(57, 135, 229, 0.72));
+}
+/* compacte : dans les fenêtres et la page Amis */
+.icon-action.compact { width: 54px; gap: 3px; }
+.icon-action.compact .icon-circle { width: 36px; height: 36px; }
+.icon-action.compact .icon-label { font-size: 11px; -webkit-line-clamp: 1; line-clamp: 1; }
 /* deux lignes au plus (« Watch / together », « Avec » + long pseudo), puis « … » */
 .icon-label {
   max-width: 100%; font-size: 12px; line-height: 1.25; color: var(--muted); text-align: center;
@@ -93,6 +95,12 @@
 }
 .icon-badge.on { background: var(--shared); }
 .icon-badge.off { background: var(--muted); }
+/* compteur (ex. épisodes à rattraper) */
+.icon-badge.count {
+  top: -5px; right: -7px; width: auto; height: 18px; min-width: 18px; padding: 0 5px; border-radius: 9px;
+  font-size: 11px; font-weight: 700; line-height: 14px; text-align: center; color: #fff;
+  background: rgba(57, 135, 229, 0.95);
+}
 /* lien en forme de bouton (bande-annonce), même rendu que button.btn */
 a.btn {
   display: inline-block; background: var(--glass); border: 1px solid var(--glass-brd); color: var(--text);

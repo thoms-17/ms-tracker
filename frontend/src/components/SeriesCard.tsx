@@ -6,7 +6,7 @@ import { episodeCode } from "../format";
 import { refreshAfterWatch } from "../refresh";
 import { useOptimisticWatch } from "../watch";
 import type { SeriesSummary } from "../types";
-import Modal from "./Modal";
+import ConfirmModal from "./ConfirmModal";
 
 /** La série après un épisode de plus : du passage en cours (revisionnage) ou de la série. */
 function avancer(s: SeriesSummary, revisionnage: boolean): SeriesSummary {
@@ -73,20 +73,11 @@ export default function SeriesCard({ s, showNext, onComplete }: {
         )}
       </div>
       {askDismiss && rw && (
-        <Modal onClose={() => setAskDismiss(false)}>
-          <h3 className="modal-title">Retirer {s.title} d'« En cours » ?</h3>
-          <p className="muted">
-            La série disparaît d'ici jusqu'à ce que tu revoies un épisode.
-            Tes visionnages restent enregistrés et la série reste dans « Vus ».
-          </p>
-          <div className="modal-actions">
-            <button className="btn" onClick={() => setAskDismiss(false)}>Annuler</button>
-            <button className="btn primary" disabled={dismiss.isPending}
-              onClick={() => { dismiss.mutate(); setAskDismiss(false); }}>
-              Retirer
-            </button>
-          </div>
-        </Modal>
+        <ConfirmModal title={<>Retirer {s.title} d'« En cours » ?</>} action="Retirer"
+          onConfirm={() => dismiss.mutate()} onClose={() => setAskDismiss(false)}>
+          La série disparaît d'ici jusqu'à ce que tu revoies un épisode.
+          Tes visionnages restent enregistrés et la série reste dans « Vus ».
+        </ConfirmModal>
       )}
       <div className="bar"><span style={{ width: `${total > 0 ? Math.min((vus / total) * 100, 100) : 0}%` }} /></div>
       <span className="sub">{vus}/{total}</span>

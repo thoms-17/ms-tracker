@@ -3,8 +3,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api, posterUrl } from "../api";
 import BackLink from "../components/BackLink";
-import HeaderActions, { IconAction, MainAction, UnwatchAction } from "../components/HeaderActions";
-import { IconMinus, IconRepeat } from "../components/action-icons";
+import HeaderActions, { ConfirmIconAction, IconAction, MainAction } from "../components/HeaderActions";
+import { IconMinus, IconRepeat, IconTrash } from "../components/action-icons";
 import Spinner from "../components/Spinner";
 import { Backdrop, CastRow, Facts, Synopsis, TrailerLink, duree } from "../components/TmdbExtras";
 import TitleRow from "../components/TitleRow";
@@ -93,7 +93,8 @@ export default function MoviePreview() {
                 onClick={() => minus.mutate()} title="Enlever un visionnage" />
             )}
             {m.watched_count > 0 && (
-              <UnwatchAction disabled={pending || !m.uuid} onConfirm={() => none.mutate()}
+              <ConfirmIconAction icon={<IconTrash />} label="Non vu" title="Marquer comme non vu" danger
+                disabled={pending || !m.uuid} onConfirm={() => none.mutate()} action="Tout effacer"
                 question="Marquer comme non vu ?"
                 text={<>{m.watched_count > 1 ? `Tes ${m.watched_count} visionnages` : "Ton visionnage"} de {m.title} {m.watched_count > 1 ? "seront effacés" : "sera effacé"}.</>} />
             )}

@@ -1,11 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { IconCheck, IconPlus, IconTrash } from "./action-icons";
-import Modal from "./Modal";
+import { useState, type ReactNode } from "react";
+import { IconCheck, IconPlus } from "./action-icons";
+import ConfirmModal from "./ConfirmModal";
 
 /**
  * En-tête des pages films et séries, façon appli de streaming : un grand bouton
- * principal (l'état de visionnage), puis une rangée d'icônes rondes libellées.
- * Toutes les actions sont visibles directement ; seul « Non vu » passe par une fenêtre.
+ * principal (l'état de visionnage, films), puis une rangée d'icônes rondes libellées.
  */
 export default function HeaderActions({ main, children }: { main?: ReactNode; children?: ReactNode }) {
   return (
@@ -17,98 +16,69 @@ export default function HeaderActions({ main, children }: { main?: ReactNode; ch
 }
 
 /**
- * Confirmation en deux temps, sans fenêtre : le premier appui « arme » le bouton
- * (il change d'aspect et de libellé), le second exécute. Désarmé après 4 s.
- */
-function useArmed(action: (() => void) | undefined, confirm: string | undefined) {
-  const [armed, setArmed] = useState(false);
-  useEffect(() => {
-    if (!armed) return;
-    const t = setTimeout(() => setArmed(false), 4000);
-    return () => clearTimeout(t);
-  }, [armed]);
-  const click = () => {
-    if (confirm && !armed) return setArmed(true);
-    setArmed(false);
-    action?.();
-  };
-  return [armed, click] as const;
-}
-
-/**
  * Bouton principal. `done` : déjà vu (vert, coche) ; sinon à faire (bleu, +).
- * Sans `onClick`, c'est un simple état (non cliquable). `confirm` : libellé affiché
- * après le premier appui, l'action n'ayant lieu qu'au second.
+ * Sans `onClick`, c'est un simple état (non cliquable).
  */
-export function MainAction({ done, label, confirm, disabled, onClick, title }: {
-  done: boolean; label: string; confirm?: string; disabled?: boolean; onClick?: () => void; title?: string;
+export function MainAction({ done, label, disabled, onClick, title }: {
+  done: boolean; label: string; disabled?: boolean; onClick?: () => void; title?: string;
 }) {
-  const [armed, click] = useArmed(onClick, confirm);
-  if (!onClick) {
-    return (
-      <div className={`main-action ${done ? "done" : "todo"} static`} title={title}>
-        {done ? <IconCheck /> : <IconPlus />}
-        <span>{label}</span>
-      </div>
-    );
-  }
-  return (
-    <button type="button" className={`main-action ${done ? "done" : "todo"}${armed ? " armed" : ""}`}
-      disabled={disabled} onClick={click} title={title}>
-      {done ? <IconCheck /> : <IconPlus />}
-      <span>{armed ? confirm : label}</span>
-    </button>
+  const inner = <>{done ? <IconCheck /> : <IconPlus />}<span>{label}</span></>;
+  const cls = `main-action ${done ? "done" : "todo"}`;
+  return onClick ? (
+    <button type="button" className={cls} disabled={disabled} onClick={onClick} title={title}>{inner}</button>
+  ) : (
+    <div className={`${cls} static`} title={title}>{inner}</div>
   );
 }
 
 /**
- * Action secondaire : icône ronde, libellé court dessous ; lien si `href`.
- * `confirm` : libellé du second appui (l'action ne part qu'à celui-ci).
+ * Action à icône ronde, libellé court dessous (lisible au doigt, sans survol) ; lien
+ * si `href`. Partout dans l'appli : en-têtes, et en `compact` dans les fenêtres et la
+ * page Amis.
  */
-export function IconAction({ icon, label, href, onClick, badge, title, confirm, danger, disabled }: {
+export function IconAction({ icon, label, href, onClick, badge, title, tone, disabled, compact }: {
   icon: ReactNode; label: string; href?: string; onClick?: () => void;
-  /** pastille sur l'icône : 'on' (orange, actif) ou 'off' (grise, en pause) */
-  badge?: "on" | "off"; title?: string; confirm?: string; danger?: boolean; disabled?: boolean;
+  /** 'on' (pastille orange : partage actif), 'off' (grise : en pause), ou un nombre */
+  badge?: "on" | "off" | number;
+  title?: string; tone?: "primary" | "danger"; disabled?: boolean; compact?: boolean;
 }) {
-  const [armed, click] = useArmed(onClick, confirm);
   const inner = (
     <>
       <span className="icon-circle">
         {icon}
-        {badge && <span className={`icon-badge ${badge}`} />}
+        {typeof badge === "number" ? (badge > 0 && <span className="icon-badge count">{badge}</span>)
+          : badge && <span className={`icon-badge ${badge}`} />}
       </span>
-      <span className="icon-label">{armed ? confirm : label}</span>
+      <span className="icon-label">{label}</span>
     </>
   );
-  const cls = `icon-action${danger ? " danger" : ""}${armed ? " armed" : ""}`;
+  const cls = `icon-action${compact ? " compact" : ""}${tone ? ` ${tone}` : ""}`;
   return href ? (
     <a className={cls} href={href} target="_blank" rel="noreferrer" title={title ?? label}>{inner}</a>
   ) : (
-    <button type="button" className={cls} onClick={click} disabled={disabled} title={title ?? label}>{inner}</button>
+    <button type="button" className={cls} onClick={onClick} disabled={disabled}
+      title={title ?? label} aria-label={title ?? label}>{inner}</button>
   );
 }
 
 /**
- * « Non vu » : efface tous les visionnages. Action destructive, confirmée dans une
- * fenêtre qui explique ce qui sera effacé.
+ * Action à icône qui demande confirmation dans une fenêtre avant d'agir (Tout vu,
+ * Revoir, Enlever 1, Non vu…). `danger` : action destructive (icône et bouton rouges).
  */
-export function UnwatchAction({ question, text, disabled, onConfirm }: {
-  question: string; text: ReactNode; disabled?: boolean; onConfirm: () => void;
+export function ConfirmIconAction({ icon, label, title, disabled, danger, question, text, action, onConfirm }: {
+  icon: ReactNode; label: string; title?: string; disabled?: boolean; danger?: boolean;
+  question: ReactNode; text: ReactNode; action: ReactNode; onConfirm: () => void;
 }) {
   const [ask, setAsk] = useState(false);
   return (
     <>
-      <IconAction icon={<IconTrash />} label="Non vu" danger disabled={disabled}
-        onClick={() => setAsk(true)} title="Marquer comme non vu" />
+      <IconAction icon={icon} label={label} title={title} disabled={disabled}
+        tone={danger ? "danger" : undefined} onClick={() => setAsk(true)} />
       {ask && (
-        <Modal onClose={() => setAsk(false)}>
-          <h3 className="modal-title">{question}</h3>
-          <p className="muted">{text}</p>
-          <div className="modal-actions">
-            <button className="btn" onClick={() => setAsk(false)}>Annuler</button>
-            <button className="btn danger" onClick={() => { onConfirm(); setAsk(false); }}>Tout effacer</button>
-          </div>
-        </Modal>
+        <ConfirmModal title={question} action={action} tone={danger ? "danger" : "primary"}
+          onConfirm={onConfirm} onClose={() => setAsk(false)}>
+          {text}
+        </ConfirmModal>
       )}
     </>
   );

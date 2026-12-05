@@ -31,6 +31,9 @@ export class ApiError extends Error {
 
 export type UnwatchResult = { untracked: boolean };
 
+/** Paramètre d'URL facultatif : « ?nom=valeur », ou rien si la valeur est absente. */
+const opt = (name: string, value: number | undefined) => (value === undefined ? "" : `?${name}=${value}`);
+
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   // credentials:"include" → le cookie de session accompagne chaque requête.
   const r = await fetch(BASE + path, { credentials: "include", ...init });
@@ -112,7 +115,7 @@ export const api = {
   /** `expected` : compteur affiché au clic ; le serveur ignore le clic s'il a changé
    *  entre-temps (épisode reçu d'un membre du groupe). */
   watchEpisode: (id: number, expected?: number) =>
-    req(`/episodes/${id}/watch${expected === undefined ? "" : `?expected=${expected}`}`, { method: "POST" }),
+    req(`/episodes/${id}/watch${opt("expected", expected)}`, { method: "POST" }),
   // marque l'épisode + tous les précédents non vus de la série
   catchUpEpisode: (id: number) => req(`/episodes/${id}/catch-up`, { method: "POST" }),
   // Les retraits renvoient `untracked` : plus aucun visionnage → la série a quitté le suivi.
@@ -120,7 +123,7 @@ export const api = {
   unwatchEpisode: (id: number) => req<UnwatchResult>(`/episodes/${id}/watches`, { method: "DELETE" }),
   /** `episodeId` : l'épisode affiché ; rien n'est fait s'il n'est plus le prochain. */
   markNext: (uuid: string, episodeId?: number) =>
-    req(`/series/${uuid}/next${episodeId === undefined ? "" : `?episode_id=${episodeId}`}`, { method: "POST" }),
+    req(`/series/${uuid}/next${opt("episode_id", episodeId)}`, { method: "POST" }),
   // retire d'« En cours » le revisionnage en cours, jusqu'au prochain épisode coché
   dismissRewatch: (uuid: string) => req(`/series/${uuid}/rewatch/dismiss`, { method: "POST" }),
   markSeriesAll: (uuid: string) =>
@@ -128,13 +131,13 @@ export const api = {
   /** `expected` (ici et pour la saison) : visionnages complets affichés au clic. */
   rewatchSeries: (uuid: string, expected?: number) =>
     req<{ added: number; untracked: boolean }>(
-      `/series/${uuid}/rewatch${expected === undefined ? "" : `?expected=${expected}`}`, { method: "POST" }),
+      `/series/${uuid}/rewatch${opt("expected", expected)}`, { method: "POST" }),
   removeSeriesWatch: (uuid: string) => req<UnwatchResult>(`/series/${uuid}/watch`, { method: "DELETE" }),
   unwatchSeries: (uuid: string) => req<UnwatchResult>(`/series/${uuid}/watches`, { method: "DELETE" }),
   markSeason: (uuid: string, s: number, watched: boolean) =>
     req<UnwatchResult>(`/series/${uuid}/seasons/${s}/mark?watched=${watched}`, { method: "POST" }),
   rewatchSeason: (uuid: string, s: number, expected?: number) =>
-    req(`/series/${uuid}/seasons/${s}/rewatch${expected === undefined ? "" : `?expected=${expected}`}`, { method: "POST" }),
+    req(`/series/${uuid}/seasons/${s}/rewatch${opt("expected", expected)}`, { method: "POST" }),
   removeSeasonWatch: (uuid: string, s: number) =>
     req<UnwatchResult>(`/series/${uuid}/seasons/${s}/watch`, { method: "DELETE" }),
 

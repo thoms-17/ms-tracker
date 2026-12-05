@@ -7,7 +7,8 @@ import type { ShareGroup } from "../types";
 import { IconAction } from "./HeaderActions";
 import { IconUserPlus, IconUsers, IconX } from "./action-icons";
 import Modal from "./Modal";
-import ShareActions, { Avatar, RoundAction, memberNames } from "./ShareActions";
+import Avatar from "./Avatar";
+import ShareActions, { activeMembers, memberNames } from "./ShareActions";
 
 /**
  * « Watch together » sur la page d'une série : le groupe avec qui on la regarde, et
@@ -68,7 +69,7 @@ function ShareModal({ tmdbId, groups, onClose }: { tmdbId: number; groups: Share
 
       {mine && (
         <>
-          <h4 className="share-section">Le groupe · {mine.members.filter((m) => m.status === "accepted").length + 1}</h4>
+          <h4 className="share-section">Le groupe · {activeMembers(mine).length + 1}</h4>
           <div className="share-me">
             <Avatar name={moi} />
             <span className="share-who">
@@ -85,7 +86,7 @@ function ShareModal({ tmdbId, groups, onClose }: { tmdbId: number; groups: Share
                 {m.status === "accepted" && m.paused && <span className="chip paused">en pause</span>}
               </span>
               {m.status === "pending" && m.invited_by_me && (
-                <RoundAction icon={<IconX />} label="Annuler" disabled={cancel.isPending}
+                <IconAction compact icon={<IconX />} label="Annuler" disabled={cancel.isPending}
                   title={`Annuler l'invitation de ${m.username}`}
                   onClick={() => cancel.mutate({ g: mine.id, user: m.user_id })} />
               )}
@@ -107,7 +108,7 @@ function ShareModal({ tmdbId, groups, onClose }: { tmdbId: number; groups: Share
             <div className="share-member" key={f.user_id}>
               <Avatar name={f.username} small />
               <span className="share-who">{f.username}</span>
-              <RoundAction icon={<IconUserPlus />} label="Inviter" tone="primary" disabled={invite.isPending}
+              <IconAction compact icon={<IconUserPlus />} label="Inviter" tone="primary" disabled={invite.isPending}
                 title={`Inviter ${f.username}`} onClick={() => invite.mutate(f.user_id)} />
             </div>
           ))}
