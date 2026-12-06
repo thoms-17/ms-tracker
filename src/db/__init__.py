@@ -17,6 +17,7 @@ from .auth import (RegistrationError, change_password, change_username,
                    reset_password, reset_token_valid, set_active, set_email,
                    set_password, user_id_for_session, verify_credentials,
                    verify_email_token)
+from .export import export_user_data
 from .connection import DB_PATH, NotOwned, connect, fmt, now
 from .mutations import (add_episode_watch, add_movie_watch, catch_up_episode,
                         dismiss_rewatch, mark_season, mark_series,

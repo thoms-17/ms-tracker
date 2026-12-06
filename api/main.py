@@ -26,7 +26,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from src import db
 
-from .routers import auth, discover, social, stats, tracking, upcoming
+from .routers import account, auth, discover, social, stats, tracking, upcoming
 
 _ROOT = Path(__file__).resolve().parent.parent
 
@@ -97,6 +97,7 @@ app.include_router(discover.router, prefix="/api")
 app.include_router(upcoming.router, prefix="/api")
 app.include_router(stats.router, prefix="/api")
 app.include_router(social.router, prefix="/api")
+app.include_router(account.router, prefix="/api")
 
 
 @app.exception_handler(db.NotOwned)

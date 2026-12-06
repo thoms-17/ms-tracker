@@ -61,6 +61,27 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   return (ct.includes("application/json") ? await r.json() : null) as T;
 }
 
+/**
+ * Télécharge un fichier renvoyé par l'API (export JSON). Passe par fetch plutôt que
+ * par un lien : le service worker de la PWA répondrait la page de l'app à une navigation.
+ */
+async function download(path: string, fallbackName: string): Promise<void> {
+  const r = await fetch(BASE + path, { credentials: "include" });
+  if (!r.ok) {
+    if (r.status === 401) window.dispatchEvent(new Event("auth:unauthorized"));
+    throw new ApiError(r.status, `${r.status} ${r.statusText}`);
+  }
+  const name = /filename="([^"]+)"/.exec(r.headers.get("content-disposition") ?? "")?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await r.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000); // laisse le temps au navigateur
+}
+
 export const api = {
   // auth
   me: () => req<{ username: string }>("/me"),
@@ -68,6 +89,7 @@ export const api = {
     req<{ username: string }>("/auth/login", jsonBody({ username, password })),
   logout: () => req<void>("/auth/logout", { method: "POST" }),
   profile: () => req<Profile>("/me/profile"),
+  exportData: () => download("/me/export", "ms-tracker.json"),
   changeUsername: (username: string) => req<{ username: string }>("/me/username", jsonBody({ username })),
   changePassword: (current_password: string, new_password: string) =>
     req<{ message: string }>("/me/password", jsonBody({ current_password, new_password })),
