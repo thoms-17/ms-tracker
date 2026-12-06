@@ -14,7 +14,8 @@ from src import db
 from .. import deps, emailer, serializers
 from ..deps import Uid
 from ..schemas import (ForgotRequest, InviteInfo, LoginRequest, MeResponse,
-                       MessageResponse, ProfileResponse, RegisterRequest, ResetRequest,
+                       MessageResponse, PasswordChangeRequest, ProfileResponse,
+                       RegisterRequest, ResetRequest, UsernameRequest,
                        ValidResponse)
 
 router = APIRouter(tags=["auth"])
@@ -23,17 +24,19 @@ router = APIRouter(tags=["auth"])
 _MAX_FAILS = 5
 _WINDOW = 15 * 60  # secondes
 _fails: dict[str, list[float]] = {}
+# Mots de passe actuels erronés au changement de mot de passe, par user_id.
+_password_fails: dict[int, list[float]] = {}
 
 
-def _recent_fails(username: str) -> int:
+def _recent_fails(key, store: dict = _fails) -> int:
     now = time.time()
-    hits = [t for t in _fails.get(username, []) if now - t < _WINDOW]
-    _fails[username] = hits
+    hits = [t for t in store.get(key, []) if now - t < _WINDOW]
+    store[key] = hits
     return len(hits)
 
 
-def _record_fail(username: str) -> None:
-    _fails.setdefault(username, []).append(time.time())
+def _record_fail(key, store: dict = _fails) -> None:
+    store.setdefault(key, []).append(time.time())
 
 
 @router.post("/auth/login", response_model=MeResponse)
@@ -59,6 +62,8 @@ _REGISTER_ERRORS = {
     "invalid_invite": (400, "Invitation invalide ou expirée."),
     "email_mismatch": (400, "Cette invitation est liée à une autre adresse email."),
     "username_taken": (409, "Cet identifiant est déjà pris."),
+    "invalid_username": (400, "Le pseudo doit faire entre 1 et 30 caractères."),
+    "wrong_password": (400, "Mot de passe actuel incorrect."),
     "email_taken": (409, "Cette adresse email est déjà utilisée."),
 }
 
@@ -158,3 +163,30 @@ def profile(user_id: int = Uid):
     if p is None:
         raise HTTPException(401, "Non authentifié")
     return ProfileResponse(**{**p, "created_at": serializers.iso(p["created_at"])})
+
+
+@router.post("/me/username", response_model=MeResponse)
+def change_username(body: UsernameRequest, user_id: int = Uid):
+    try:
+        username = db.change_username(user_id, body.username)
+    except db.RegistrationError as e:
+        status, msg = _REGISTER_ERRORS.get(e.code, (400, "Changement de pseudo impossible."))
+        raise HTTPException(status, msg)
+    return MeResponse(username=username)
+
+
+@router.post("/me/password", response_model=MessageResponse)
+def change_password(body: PasswordChangeRequest, request: Request, user_id: int = Uid):
+    """Nouveau mot de passe : il faut l'actuel. Les autres appareils sont déconnectés."""
+    if _recent_fails(user_id, _password_fails) >= _MAX_FAILS:
+        raise HTTPException(429, "Trop de tentatives. Réessaie dans quelques minutes.")
+    try:
+        db.change_password(user_id, body.current_password, body.new_password,
+                           request.cookies.get(deps.COOKIE_NAME))
+    except db.RegistrationError as e:
+        if e.code == "wrong_password":
+            _record_fail(user_id, _password_fails)
+        status, msg = _REGISTER_ERRORS.get(e.code, (400, "Changement de mot de passe impossible."))
+        raise HTTPException(status, msg)
+    _password_fails.pop(user_id, None)
+    return MessageResponse(message="Mot de passe modifié. Tes autres appareils ont été déconnectés.")

@@ -68,6 +68,9 @@ export const api = {
     req<{ username: string }>("/auth/login", jsonBody({ username, password })),
   logout: () => req<void>("/auth/logout", { method: "POST" }),
   profile: () => req<Profile>("/me/profile"),
+  changeUsername: (username: string) => req<{ username: string }>("/me/username", jsonBody({ username })),
+  changePassword: (current_password: string, new_password: string) =>
+    req<{ message: string }>("/me/password", jsonBody({ current_password, new_password })),
 
   // inscription sur invitation + vérification d'email (public)
   inviteInfo: (token: string) =>

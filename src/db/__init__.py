@@ -9,7 +9,8 @@ appelants utilisent simplement `from src import db` puis `db.tracked_series()`, 
 """
 from __future__ import annotations
 
-from .auth import (RegistrationError, create_email_token, create_invite,
+from .auth import (RegistrationError, change_password, change_username,
+                   create_email_token, create_invite,
                    create_reset_token, create_session, delete_session,
                    delete_user_sessions, get_active_user_by_email, get_invite,
                    list_users, purge_expired_sessions, register_user,

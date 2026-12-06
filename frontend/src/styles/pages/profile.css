@@ -22,6 +22,15 @@
 .profile-link {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
   padding: 13px 16px; color: inherit; text-decoration: none;
+  /* <button> comme <a> : même apparence */
+  width: 100%; background: none; border: none; font: inherit; text-align: left; cursor: pointer;
 }
+.profile-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .profile-link + .profile-link { border-top: 1px solid rgba(255, 255, 255, 0.06); }
 .profile-link:hover { background: rgba(255, 255, 255, 0.05); }
+
+/* Formulaires des fenêtres « pseudo » et « mot de passe » */
+.modal-form { display: flex; flex-direction: column; gap: 12px; }
+.modal-form .modal-title { margin: 0; }
+.modal-form > p.muted { margin: 0; font-size: 14px; }
+.modal-form .modal-actions { margin-top: 6px; }

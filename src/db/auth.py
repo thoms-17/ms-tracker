@@ -27,6 +27,7 @@ INVITE_DAYS = 7
 EMAIL_TOKEN_HOURS = 24
 RESET_TOKEN_HOURS = 1
 MIN_PASSWORD_LEN = 8
+MAX_USERNAME_LEN = 30
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -40,6 +41,14 @@ class RegistrationError(Exception):
 
 def _valid_email(email: str) -> bool:
     return bool(_EMAIL_RE.match(email))
+
+
+def _username_taken(conn, username: str, except_id: int | None = None) -> bool:
+    """Pseudo déjà porté par un autre compte, sans tenir compte des majuscules
+    (la recherche d'amis les ignore : « Alice » et « alice » seraient indiscernables)."""
+    return conn.execute(
+        "SELECT 1 FROM users WHERE username = ? COLLATE NOCASE AND id IS NOT ?",
+        (username, except_id)).fetchone() is not None
 
 
 # --------------------------------------------------------------- mots de passe ---
@@ -158,7 +167,7 @@ def register_user(invite_token: str, username: str, email: str, password: str) -
     email = email.strip().lower()
     if len(password) < MIN_PASSWORD_LEN:
         raise RegistrationError("weak_password")
-    if not username or not _valid_email(email):
+    if not username or len(username) > MAX_USERNAME_LEN or not _valid_email(email):
         raise RegistrationError("invalid_input")
 
     inv = get_invite(invite_token)
@@ -168,7 +177,7 @@ def register_user(invite_token: str, username: str, email: str, password: str) -
         raise RegistrationError("email_mismatch")
 
     with connect() as conn:
-        if conn.execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
+        if _username_taken(conn, username):
             raise RegistrationError("username_taken")
         if conn.execute("SELECT 1 FROM users WHERE email=?", (email,)).fetchone():
             raise RegistrationError("email_taken")
@@ -276,6 +285,47 @@ def reset_password(token: str, new_password: str) -> int | None:
         conn.execute("DELETE FROM reset_tokens WHERE user_id=?", (uid,))
     delete_user_sessions(uid)  # sécurité : déconnecte partout après un reset
     return uid
+
+
+# ------------------------------------------- réglages du compte (page profil) ---
+def change_username(user_id: int, username: str) -> str:
+    """Renomme le compte et renvoie le pseudo retenu (espaces de bord retirés).
+
+    Lève RegistrationError('invalid_username' | 'username_taken'). Changer seulement
+    la casse de son propre pseudo est permis.
+    """
+    username = username.strip()
+    if not username or len(username) > MAX_USERNAME_LEN:
+        raise RegistrationError("invalid_username")
+    with connect() as conn:
+        if _username_taken(conn, username, except_id=user_id):
+            raise RegistrationError("username_taken")
+        conn.execute("UPDATE users SET username=? WHERE id=?", (username, user_id))
+    return username
+
+
+def change_password(user_id: int, current: str, new: str, keep_token: str | None) -> None:
+    """Change le mot de passe après vérification de l'actuel.
+
+    Lève RegistrationError('wrong_password' | 'weak_password'). Déconnecte les autres
+    appareils ; la session `keep_token` (celle qui fait la demande) reste ouverte.
+    """
+    with connect() as conn:
+        row = conn.execute("SELECT password_hash FROM users WHERE id=?", (user_id,)).fetchone()
+    try:
+        _ph.verify((row and row[0]) or _DUMMY_HASH, current)
+        ok = bool(row and row[0])
+    except Exception:
+        ok = False
+    if not ok:
+        raise RegistrationError("wrong_password")
+    if len(new) < MIN_PASSWORD_LEN:
+        raise RegistrationError("weak_password")
+    set_password(user_id, new)
+    with connect() as conn:
+        conn.execute("DELETE FROM sessions WHERE user_id=? AND token_hash IS NOT ?",
+                     (user_id, _hash_token(keep_token) if keep_token else None))
+        conn.execute("DELETE FROM reset_tokens WHERE user_id=?", (user_id,))
 
 
 # --------------------------------------------------- gestion des comptes (CLI) ---

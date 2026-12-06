@@ -112,6 +112,18 @@ export function markNewsSeen(username: string) {
   listeners.forEach((fn) => fn());
 }
 
+/** Après un changement de pseudo : garde ce qui a déjà été vu (sinon la popup reviendrait). */
+export function renameNewsSeen(oldName: string, newName: string) {
+  try {
+    const seen = localStorage.getItem(key(oldName));
+    if (seen !== null) localStorage.setItem(key(newName), seen);
+    localStorage.removeItem(key(oldName));
+  } catch {
+    /* stockage indisponible : rien à reporter */
+  }
+  listeners.forEach((fn) => fn());
+}
+
 /**
  * Nouveautés pas encore vues par ce compte. Jamais rien vu (nouveau compte, nouvel
  * appareil) → seulement la dernière version, pour ne pas déverser tout l'historique.

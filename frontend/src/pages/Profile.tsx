@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
+import { PasswordModal, UsernameModal } from "../components/AccountModals";
 import Avatar from "../components/Avatar";
 import BackLink from "../components/BackLink";
 import Spinner from "../components/Spinner";
@@ -13,13 +15,14 @@ const moisAnnee = (iso: string) =>
   new Date(iso).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
 
 /**
- * Page « Mon profil » : qui je suis et ce que contient ma bibliothèque.
- * Accueillera ensuite les réglages du compte (pseudo, mot de passe), l'export des
- * données, la liste « À regarder plus tard » et la suppression du compte.
+ * Page « Mon profil » : qui je suis, ce que contient ma bibliothèque et les
+ * réglages du compte (pseudo, mot de passe). Accueillera ensuite l'export des données, la liste
+ * « À regarder plus tard » et la suppression du compte.
  */
 export default function Profile() {
   const profile = useQuery({ queryKey: ["profile"], queryFn: api.profile });
   const watchTime = useQuery({ queryKey: ["watchTime"], queryFn: api.watchTime });
+  const [editing, setEditing] = useState<"username" | "password" | null>(null);
 
   if (profile.isLoading) return <Spinner />;
   const p = profile.data;
@@ -62,6 +65,20 @@ export default function Profile() {
         </div>
       </section>
 
+      <section>
+        <h3 className="section-title">Mon compte</h3>
+        <div className="profile-links">
+          <button type="button" className="profile-link" onClick={() => setEditing("username")}>
+            <span>Pseudo</span>
+            <span className="muted profile-value">{p.username} ›</span>
+          </button>
+          <button type="button" className="profile-link" onClick={() => setEditing("password")}>
+            <span>Mot de passe</span>
+            <span className="muted">Modifier ›</span>
+          </button>
+        </div>
+      </section>
+
       <section className="profile-links">
         <Link to="/amis" className="profile-link">
           <span>Amis</span>
@@ -72,6 +89,9 @@ export default function Profile() {
           <span className="muted">›</span>
         </Link>
       </section>
+
+      {editing === "username" && <UsernameModal current={p.username} onClose={() => setEditing(null)} />}
+      {editing === "password" && <PasswordModal onClose={() => setEditing(null)} />}
     </div>
   );
 }
