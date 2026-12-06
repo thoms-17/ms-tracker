@@ -127,16 +127,16 @@ def fetch_tv_meta(tmdb_id: int, key: str) -> dict:
         "n_seasons": det.get("number_of_seasons"),
         "n_episodes": det.get("number_of_episodes"),
         "first_air_date": det.get("first_air_date"),
+        "year": _year_int(det.get("first_air_date")),
         "genre_ids": _genre_ids(det),
     }
 
 
 def fetch_movie_meta(tmdb_id: int, key: str) -> dict:
     det = details(key, tmdb_id, "movie") or {}
-    date = det.get("release_date") or ""
     return {
         "title": det.get("title"),
-        "year": int(date[:4]) if date[:4].isdigit() else None,
+        "year": _year_int(det.get("release_date")),
         "runtime": det.get("runtime"),
         "poster_path": det.get("poster_path"),
         "genre_ids": _genre_ids(det),
@@ -239,6 +239,12 @@ def _year(date: str | None) -> str | None:
     return (date or "")[:4] or None
 
 
+def _year_int(date: str | None) -> int | None:
+    """'2019-05-01' → 2019 (None si la date est absente ou illisible)."""
+    y = (date or "")[:4]
+    return int(y) if y.isdigit() else None
+
+
 def _trailer(videos: list[dict]) -> str | None:
     """Clé YouTube de la bande-annonce : en français si elle existe, sinon en anglais."""
     trailers = [v for v in videos if v.get("site") == "YouTube" and v.get("type") == "Trailer"]
@@ -267,7 +273,7 @@ def fetch_movie_page(tmdb_id: int, key: str) -> dict | None:
     credits = det.get("credits") or {}
     page = {
         "title": det.get("title"),
-        "year": int(det["release_date"][:4]) if (det.get("release_date") or "")[:4].isdigit() else None,
+        "year": _year_int(det.get("release_date")),
         "release_date": det.get("release_date") or None,
         "runtime": det.get("runtime"),
         "poster_path": det.get("poster_path"),

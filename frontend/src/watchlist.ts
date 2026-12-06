@@ -23,23 +23,33 @@ export function useWatchlist() {
 }
 
 /**
- * Peut-on poser un signet sur ce titre ? Un film : toujours (on peut vouloir le revoir).
- * Une série : sauf si elle est « En cours » (même règle que l'onglet) — la mettre de
- * côté n'aurait pas de sens pendant qu'on la regarde.
+ * Est-elle « En cours » (même règle que l'onglet) ? Une série en cours n'a ni signet
+ * (la mettre de côté pendant qu'on la regarde n'a pas de sens) ni compteur sur ses
+ * affiches (sa progression y est déjà affichée).
  */
-export function useCanBookmark() {
+export function useIsEnCours() {
   const series = useQuery({ queryKey: ["series"], queryFn: api.series, staleTime: 60_000 }).data;
-  const enCoursIds = useMemo(() => {
+  const ids = useMemo(() => {
     const { recent, stale } = enCours(series ?? []);
     return new Set([...recent, ...stale].map((s) => s.tmdb_id));
   }, [series]);
-  return (t: { media: string; tmdb_id: number }) => t.media === "movie" || !enCoursIds.has(t.tmdb_id);
+  return (tmdbId: number | null | undefined) => tmdbId != null && ids.has(tmdbId);
 }
 
-/** Le titre est-il dans la liste ? */
-export function useInWatchlist() {
-  const list = useWatchlist().data;
-  return (t: { media: string; tmdb_id: number }) => !!list?.some((x) => same(x, t));
+/**
+ * Signet d'un titre : est-il dans la liste, faut-il l'afficher, et de quoi l'y mettre
+ * ou l'en retirer. Affiché pour un film toujours (on peut vouloir le revoir), pour une
+ * série sauf « En cours » ; déjà dans la liste, toujours (pour pouvoir l'en retirer).
+ */
+export function useBookmark(target: WatchlistTarget) {
+  const inList = !!useWatchlist().data?.some((x) => same(x, target));
+  const enCoursNow = useIsEnCours()(target.tmdb_id);
+  const toggle = useWatchlistToggle();
+  return {
+    inList,
+    visible: inList || target.media === "movie" || !enCoursNow,
+    toggle: () => toggle.mutate({ target, inList }),
+  };
 }
 
 /**

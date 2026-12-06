@@ -1,4 +1,4 @@
-import { useCanBookmark, useInWatchlist, useWatchlistToggle, type WatchlistTarget } from "../watchlist";
+import { useBookmark, type WatchlistTarget } from "../watchlist";
 import { IconBookmark } from "./action-icons";
 import { IconAction } from "./HeaderActions";
 
@@ -7,15 +7,13 @@ const titres = (inList: boolean) =>
 
 /** Bouton « Plus tard » de l'en-tête des fiches série et film (rien pour une série en cours). */
 export default function WatchlistButton({ target }: { target: WatchlistTarget }) {
-  const inList = useInWatchlist()(target);
-  const canBookmark = useCanBookmark()(target);
-  const toggle = useWatchlistToggle();
-  if (!canBookmark && !inList) return null;
+  const { inList, visible, toggle } = useBookmark(target);
+  if (!visible) return null;
   return (
     <IconAction
       icon={<IconBookmark filled={inList} />} label={inList ? "Dans ma liste" : "Plus tard"}
       tone={inList ? "primary" : undefined} title={titres(inList)}
-      onClick={() => toggle.mutate({ target, inList })}
+      onClick={toggle}
     />
   );
 }
@@ -26,17 +24,15 @@ export default function WatchlistButton({ target }: { target: WatchlistTarget })
  * À poser sur toute affiche de série ou de film : il décide seul de s'afficher
  * (pas sur une série « En cours », sauf si elle est déjà dans la liste, pour pouvoir l'en retirer).
  */
-export function WatchlistPin({ target, className = "" }: { target: WatchlistTarget; className?: string }) {
-  const inList = useInWatchlist()(target);
-  const canBookmark = useCanBookmark()(target);
-  const toggle = useWatchlistToggle();
-  if (!canBookmark && !inList) return null;
+export function WatchlistPin({ target }: { target: WatchlistTarget }) {
+  const { inList, visible, toggle } = useBookmark(target);
+  if (!visible) return null;
   return (
     <button
-      type="button" className={`watchlist-pin${inList ? " on" : ""} ${className}`}
+      type="button" className={`watchlist-pin${inList ? " on" : ""}`}
       title={titres(inList)} aria-label={`${titres(inList)} : ${target.title ?? "ce titre"}`}
       aria-pressed={inList}
-      onClick={(e) => { e.stopPropagation(); toggle.mutate({ target, inList }); }}
+      onClick={(e) => { e.stopPropagation(); toggle(); }}
     >
       <IconBookmark size={16} filled={inList} />
     </button>

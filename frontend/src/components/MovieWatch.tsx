@@ -1,8 +1,6 @@
-import { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
-import { refreshAfterWatch } from "../refresh";
-import { signalerEchec } from "../toast";
+import { useCounterWatch } from "../watch";
 import WatchControl from "./WatchControl";
 
 type Op = "add" | "removeOne" | "removeAll";
@@ -19,30 +17,19 @@ type Op = "add" | "removeOne" | "removeAll";
 export default function MovieWatch({ uuid, tmdbId, count }: {
   uuid: string | null; tmdbId: number | null; count: number;
 }) {
-  const qc = useQueryClient();
-  // Valeur affichée en attendant la relecture ; oubliée dès que le serveur répond.
-  const [shown, setShown] = useState<number | null>(null);
-  useEffect(() => setShown(null), [count]);
-
-  const run = useMutation({
-    mutationFn: (op: Op) => {
+  const { shown, mutation: run } = useCounterWatch<Op>({
+    count,
+    mutationFn: (op) => {
       if (op === "add") return uuid ? api.watchMovie(uuid) : api.watchMovieFromTmdb(tmdbId!);
       return op === "removeOne" ? api.removeMovieWatch(uuid!) : api.unwatchMovie(uuid!);
     },
-    onMutate: (op) => {
-      const n = shown ?? count;
-      setShown(op === "add" ? n + 1 : op === "removeOne" ? Math.max(0, n - 1) : 0);
-    },
-    onError: (e) => {
-      setShown(null);
-      signalerEchec(e, "Échec — visionnage non enregistré");
-    },
-    onSettled: () => refreshAfterWatch(qc),
+    next: (n, op) => op === "add" ? n + 1 : op === "removeOne" ? Math.max(0, n - 1) : 0,
+    echec: "Échec — visionnage non enregistré",
   });
 
   return (
     <WatchControl
-      count={shown ?? count} kind="movie" disabled={run.isPending || (!uuid && tmdbId == null)}
+      count={shown} kind="movie" disabled={run.isPending || (!uuid && tmdbId == null)}
       onComplete={() => run.mutate("add")}
       onRewatch={() => run.mutate("add")}
       onRemoveOne={() => run.mutate("removeOne")}

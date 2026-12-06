@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { refreshAfterWatch } from "./refresh";
 import { signalerEchec } from "./toast";
@@ -48,4 +49,34 @@ export function useOptimisticWatch<TData, TRes = unknown, TVar = void>({
     onSuccess,
     onSettled: (res) => (onDone ? onDone(res) : refreshAfterWatch(qc)),
   });
+}
+
+/**
+ * Compteur de visionnages posé sur une affiche (film, série vue en entier), dont la
+ * valeur vient de l'écran et non d'une seule donnée du cache : le chiffre bouge dès le
+ * clic (`next`), revient en arrière avec un message en cas d'échec, puis l'appli est
+ * relue et la valeur du serveur reprend la main.
+ */
+export function useCounterWatch<TVar = void>({ count, mutationFn, next, echec }: {
+  count: number;
+  mutationFn: (v: TVar) => Promise<unknown>;
+  /** Valeur affichée après l'action, à partir de celle affichée au clic. */
+  next: (shown: number, v: TVar) => number;
+  echec: string;
+}) {
+  const qc = useQueryClient();
+  // Valeur affichée en attendant la relecture ; oubliée dès que le serveur répond.
+  const [pending, setPending] = useState<number | null>(null);
+  useEffect(() => setPending(null), [count]);
+  const shown = pending ?? count;
+  const mutation = useMutation({
+    mutationFn,
+    onMutate: (v: TVar) => setPending(next(shown, v)),
+    onError: (e) => {
+      setPending(null);
+      signalerEchec(e, echec);
+    },
+    onSettled: () => refreshAfterWatch(qc),
+  });
+  return { shown, mutation };
 }

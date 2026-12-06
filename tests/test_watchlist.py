@@ -14,7 +14,7 @@ def tmdb(monkeypatch):
     """TMDB simulé : la série 100, le film 500 ; 999 n'existe pas."""
     monkeypatch.setattr(enrich, "get_api_key", lambda: "clé")
     monkeypatch.setattr(enrich, "fetch_tv_meta", lambda tmdb_id, key: {} if tmdb_id == 999 else
-                        {"title": f"Série {tmdb_id}", "poster_path": "/s.jpg", "first_air_date": "2019-05-01"})
+                        {"title": f"Série {tmdb_id}", "poster_path": "/s.jpg", "year": 2019})
     monkeypatch.setattr(enrich, "fetch_movie_meta", lambda tmdb_id, key: {} if tmdb_id == 999 else
                         {"title": f"Film {tmdb_id}", "year": 2021, "poster_path": "/m.jpg"})
 

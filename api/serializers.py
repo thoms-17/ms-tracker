@@ -14,14 +14,7 @@ from .schemas import (EpisodeItem, HistoryItem, MovieItem, NextEpisode, Rewatch,
                       SeasonGroup, SeriesDetail, SeriesSummary)
 
 
-def iso(v: str | None) -> str | None:
-    """Horodatage de la base ('AAAA-MM-JJ HH:MM:SS') → ISO 8601, ou None."""
-    if not v:
-        return None
-    try:
-        return dt.datetime.fromisoformat(v).isoformat()
-    except ValueError:
-        return None
+iso = db.iso  # horodatage de la base → ISO 8601 (utilisé par les routeurs)
 
 
 def _s(v) -> str | None:

@@ -18,6 +18,16 @@ def _no_real_database(tmp_path, monkeypatch):
     monkeypatch.setattr(connection, "DB_PATH", str(tmp_path / "absente" / "aucune.db"))
 
 
+@pytest.fixture(autouse=True)
+def _fresh_rate_limits():
+    """Les compteurs d'essais (login, mot de passe) vivent en mémoire : sans remise à
+    zéro, les échecs d'un test pourraient bloquer un test suivant."""
+    from api.routers import auth
+    auth._fails.clear()
+    auth._password_fails.clear()
+    auth._forgot_hits.clear()
+
+
 @pytest.fixture
 def base(tmp_path, monkeypatch):
     """Base vide (schéma créé) avec deux comptes : alice (1) et bob (2)."""

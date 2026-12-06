@@ -1,23 +1,19 @@
-import { useSearchParams } from "react-router-dom";
 import BackLink from "../components/BackLink";
 import PosterCard from "../components/PosterCard";
 import Spinner from "../components/Spinner";
+import { useUrlChoice } from "../tabs";
 import { useWatchlist, useWatchlistToggle } from "../watchlist";
 
 /**
  * Page « Watchlist » (menu du profil) : les séries et films mis de côté avec le signet,
- * en deux onglets (l'actif dans l'URL : ?tab=films), les derniers ajouts en premier. × pour en retirer un ; un titre en sort aussi tout
- * seul dès qu'on en regarde quelque chose.
+ * en deux onglets (l'actif dans l'URL : ?tab=films), les derniers ajouts en premier.
+ * × pour en retirer un ; un titre en sort aussi tout seul dès qu'on en regarde quelque chose.
  */
 export default function Watchlist() {
   const list = useWatchlist();
   const toggle = useWatchlistToggle();
-  const [params, setParams] = useSearchParams();
-  const tab: "tv" | "movie" = params.get("tab") === "films" ? "movie" : "tv";
-  const choisir = (t: "tv" | "movie") => setParams((p) => {
-    if (t === "tv") p.delete("tab"); else p.set("tab", "films");
-    return p;
-  }, { replace: true }); // un onglet n'est pas une page : pas d'entrée d'historique
+  const [onglet, choisir] = useUrlChoice("tab", ["series", "films"] as const, "series");
+  const tab = onglet === "films" ? "movie" : "tv";
   const all = list.data ?? [];
   const items = all.filter((it) => it.media === tab);
   const nb = (m: "tv" | "movie") => all.filter((it) => it.media === m).length;
@@ -31,8 +27,8 @@ export default function Watchlist() {
         ou leur fiche ; ils quittent la liste dès que tu les regardes.
       </p>
       <div className="segmented watchlist-tabs">
-        <button className={tab === "tv" ? "active" : ""} onClick={() => choisir("tv")}>Séries {nb("tv")}</button>
-        <button className={tab === "movie" ? "active" : ""} onClick={() => choisir("movie")}>Films {nb("movie")}</button>
+        <button className={tab === "tv" ? "active" : ""} onClick={() => choisir("series")}>Séries {nb("tv")}</button>
+        <button className={tab === "movie" ? "active" : ""} onClick={() => choisir("films")}>Films {nb("movie")}</button>
       </div>
       {list.isLoading ? <Spinner /> : items.length === 0 ? (
         <p className="muted">{tab === "tv" ? "Aucune série" : "Aucun film"} dans ta watchlist pour l'instant.</p>

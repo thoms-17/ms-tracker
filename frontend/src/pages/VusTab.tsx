@@ -1,15 +1,12 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api, posterUrl } from "../api";
 import Historique from "../components/Historique";
 import MaybeLink from "../components/MaybeLink";
 import Poster from "../components/Poster";
-import PosterCard from "../components/PosterCard";
-import MovieWatch from "../components/MovieWatch";
-import SeriesWatch from "../components/SeriesWatch";
-import { WatchlistPin } from "../components/WatchlistButton";
+import PosterCard, { TitleCounter, TitlePin, type CardTitle } from "../components/PosterCard";
 import { monthYear } from "../format";
+import { useUrlChoice } from "../tabs";
 
 type Mode = "series" | "movies" | "historique";
 type Sort = "recent" | "az" | "rewatch";
@@ -33,21 +30,10 @@ const PODIUM = 6;
 export default function VusTab() {
   const seriesQ = useQuery({ queryKey: ["series"], queryFn: api.series });
   const moviesQ = useQuery({ queryKey: ["movies"], queryFn: api.movies });
-  // Sous-onglet, tri et affichage vivent dans l'URL (?vue=films&tri=az…) : en revenant
-  // d'une fiche, on retrouve l'écran tel qu'on l'a quitté.
-  const [params, setParams] = useSearchParams();
-  const choix = <T extends string>(cle: string, valeurs: readonly T[], defaut: T): [T, (v: T) => void] => {
-    const brut = params.get(cle) as T | null;
-    const valeur = brut && valeurs.includes(brut) ? brut : defaut;
-    const changer = (v: T) => setParams((p) => {
-      if (v === defaut) p.delete(cle); else p.set(cle, v);
-      return p;
-    }, { replace: true }); // un réglage n'est pas une page : pas d'entrée d'historique
-    return [valeur, changer];
-  };
-  const [mode, setMode] = choix<Mode>("vue", ["series", "movies", "historique"], "series");
-  const [sort, setSort] = choix<Sort>("tri", ["recent", "az", "rewatch"], "recent");
-  const [view, setView] = choix<View>("affichage", ["grid", "list"], "grid");
+  // Sous-onglet, tri et affichage vivent dans l'URL (?vue=films&tri=az…).
+  const [mode, setMode] = useUrlChoice<Mode>("vue", ["series", "movies", "historique"], "series");
+  const [sort, setSort] = useUrlChoice<Sort>("tri", ["recent", "az", "rewatch"], "recent");
+  const [view, setView] = useUrlChoice<View>("affichage", ["grid", "list"], "grid");
   const [q, setQ] = useState("");
 
   const completed = (seriesQ.data ?? []).filter((s) => s.completion >= 1);
@@ -137,21 +123,6 @@ export default function VusTab() {
   );
 }
 
-/** Compteur de visionnages cliquable de la vue liste : Revu / Enlever… (film), Revoir toute la série (série). */
-function Counter({ it }: { it: Item }) {
-  return it.kind === "movie"
-    ? <MovieWatch uuid={it.uuid} tmdbId={it.tmdbId} count={it.times} />
-    : <SeriesWatch uuid={it.uuid} title={it.title} passes={it.times} />;
-}
-
-/** Signet « À regarder plus tard » de la vue liste (pour revoir le titre). */
-function Pin({ it, inline }: { it: Item; inline?: boolean }) {
-  if (it.tmdbId == null) return null;
-  return <WatchlistPin className={inline ? "inline" : ""} target={{
-    media: it.kind === "series" ? "tv" : "movie", tmdb_id: it.tmdbId,
-    title: it.title, poster_path: it.poster, year: it.kind === "movie" ? it.year : null }} />;
-}
-
 function itemLink(it: Item): string | null {
   if (it.kind === "series") return `/series/${it.uuid}`;
   return it.tmdbId ? `/tmdb/movie/${it.tmdbId}` : null;
@@ -160,18 +131,18 @@ function itemLink(it: Item): string | null {
 /** Titre affiché : les films portent leur année. */
 const itemTitle = (it: Item) => it.title + (it.kind === "movie" && it.year ? ` (${it.year})` : "");
 
-/** Affiche d'un titre vu (grille et bandeau « Tes plus revus ») : l'affiche commune,
- *  avec son compteur cliquable et son signet. */
+/** Le titre vu, sous la forme commune des affiches et des lignes. */
+const cardTitle = (it: Item): CardTitle => ({
+  media: it.kind === "series" ? "tv" : "movie", tmdbId: it.tmdbId, uuid: it.uuid,
+  title: it.title, posterPath: it.poster, year: it.year,
+});
+
+/** Affiche d'un titre vu (grille et bandeau « Tes plus revus ») : compteur cliquable et signet. */
 function VusPoster({ it }: { it: Item }) {
-  return (
-    <PosterCard
-      item={{ media: it.kind === "series" ? "tv" : "movie", tmdbId: it.tmdbId, uuid: it.uuid,
-        title: it.title, posterPath: it.poster, year: it.year }}
-      to={itemLink(it)} views={it.times} watchable bookmark
-    />
-  );
+  return <PosterCard item={cardTitle(it)} to={itemLink(it)} views={it.times} watchable bookmark />;
 }
 
+/** Ligne d'un titre vu (vue liste) : mêmes compteur et signet que sur l'affiche. */
 function VusRow({ it }: { it: Item }) {
   return (
     <div className="list-row">
@@ -179,9 +150,9 @@ function VusRow({ it }: { it: Item }) {
         <Poster url={posterUrl(it.poster)} className="thumb" empty="ph" />
         <span className="row-title">{itemTitle(it)}</span>
       </MaybeLink>
-      <Counter it={it} />
+      <TitleCounter item={cardTitle(it)} views={it.times} />
       <span className="row-date">{monthYear(it.date)}</span>
-      <Pin it={it} inline />
+      <TitlePin item={cardTitle(it)} />
     </div>
   );
 }

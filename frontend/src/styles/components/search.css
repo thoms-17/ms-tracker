@@ -30,4 +30,3 @@
 }
 /* Compteur de visionnages d'un film dans un résultat (même bouton que sur les affiches) */
 .search-panel .res-counter { display: flex; flex-shrink: 0; }
-.search-panel .res-counter .watch-btn { margin: 0; width: var(--poster-btn); height: var(--poster-btn); font-size: 13px; }

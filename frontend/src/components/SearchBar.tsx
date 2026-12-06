@@ -4,8 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, posterUrl } from "../api";
 import { useEscape } from "../hooks";
 import type { SearchItem } from "../types";
-import { MovieCounter } from "./MovieWatch";
-import { WatchlistPin } from "./WatchlistButton";
+import { TitleCounter, TitlePin } from "./PosterCard";
 
 /**
  * Champ de recherche TMDB et sa liste de résultats.
@@ -67,6 +66,8 @@ export default function SearchBar({ inline = false }: { inline?: boolean }) {
             {results.data?.length === 0 && <div className="res muted">Aucun résultat</div>}
             {results.data?.map((r) => {
               const url = posterUrl(r.poster_path);
+              const card = { media: r.media_type, tmdbId: r.tmdb_id, title: r.title,
+                posterPath: r.poster_path, year: r.year };
               return (
                 <div className="res" key={`${r.media_type}-${r.tmdb_id}`} onClick={() => pick(r)}>
                   {url ? <img src={url} alt="" /> : <span className="thumb ph" />}
@@ -75,11 +76,10 @@ export default function SearchBar({ inline = false }: { inline?: boolean }) {
                   {/* film : le compteur commun (« + » s'il n'est pas vu), sans ouvrir la fiche */}
                   {r.media_type === "movie" && (
                     <span className="res-counter" onClick={(e) => e.stopPropagation()}>
-                      <MovieCounter tmdbId={r.tmdb_id} fallback={{ views: r.watched_count ?? 0 }} />
+                      <TitleCounter item={card} views={r.watched_count ?? 0} />
                     </span>
                   )}
-                  <WatchlistPin className="inline" target={{ media: r.media_type, tmdb_id: r.tmdb_id,
-                    title: r.title, poster_path: r.poster_path, year: r.year }} />
+                  <TitlePin item={card} />
                 </div>
               );
             })}

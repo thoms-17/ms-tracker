@@ -24,17 +24,11 @@ def add(body: WatchlistAdd, user_id: int = Uid):
     """Ajoute un titre, même déjà vu (pour le revoir) ; titre, année et affiche viennent
     de TMDB (pas du client)."""
     media = _media(body.media)
-    key = _key()
-    if media == "tv":
-        meta = enrich.fetch_tv_meta(body.tmdb_id, key)
-        date = meta.get("first_air_date") or ""
-        year = int(date[:4]) if date[:4].isdigit() else None
-    else:
-        meta = enrich.fetch_movie_meta(body.tmdb_id, key)
-        year = meta.get("year")
+    fetch = enrich.fetch_tv_meta if media == "tv" else enrich.fetch_movie_meta
+    meta = fetch(body.tmdb_id, _key())
     if not meta.get("title"):
         raise HTTPException(404, "Titre introuvable sur TMDB")
-    db.add_to_watchlist(user_id, media, body.tmdb_id, meta["title"], year, meta.get("poster_path"))
+    db.add_to_watchlist(user_id, media, body.tmdb_id, meta["title"], meta.get("year"), meta.get("poster_path"))
 
 
 @router.delete("/watchlist/{media}/{tmdb_id}", status_code=204)

@@ -1,8 +1,6 @@
-import { useEffect, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { api } from "../api";
-import { refreshAfterWatch } from "../refresh";
-import { signalerEchec } from "../toast";
+import { useCounterWatch } from "../watch";
 import ConfirmModal from "./ConfirmModal";
 
 /** Explication de « Revoir toute la série » (en-tête de la série et affiches). */
@@ -20,23 +18,14 @@ export function RewatchSeriesText({ title, passes }: { title: string; passes: nu
  * de revoir toute la série.
  */
 export default function SeriesWatch({ uuid, title, passes }: { uuid: string; title: string; passes: number }) {
-  const qc = useQueryClient();
   const [ask, setAsk] = useState(false);
-  // Valeur affichée en attendant la relecture ; oubliée dès que le serveur répond.
-  const [shown, setShown] = useState<number | null>(null);
-  useEffect(() => setShown(null), [passes]);
-
-  const rewatch = useMutation({
+  const { shown: n, mutation: rewatch } = useCounterWatch({
+    count: passes,
     // `passes` : ce que l'écran affichait (le serveur ne fait rien s'il n'est plus à jour)
     mutationFn: () => api.rewatchSeries(uuid, passes),
-    onMutate: () => setShown(passes + 1),
-    onError: (e) => {
-      setShown(null);
-      signalerEchec(e, "Échec — série non mise à jour");
-    },
-    onSettled: () => refreshAfterWatch(qc),
+    next: (shown) => shown + 1,
+    echec: "Échec — série non mise à jour",
   });
-  const n = shown ?? passes;
 
   return (
     <>

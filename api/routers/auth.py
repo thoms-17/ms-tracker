@@ -6,6 +6,8 @@ Pas de route d'inscription : les comptes sont créés hors-ligne via la CLI
 from __future__ import annotations
 
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 from fastapi import APIRouter, HTTPException, Request, Response
 
@@ -39,6 +41,22 @@ def _record_fail(key, store: dict = _fails) -> None:
     store.setdefault(key, []).append(time.time())
 
 
+@contextmanager
+def password_attempt(user_id: int) -> Iterator[None]:
+    """Action confirmée par le mot de passe du compte (changer le mot de passe, supprimer
+    le compte) : un compteur d'échecs commun à ces actions freine le bruteforce d'une
+    session volée. 429 au-delà de _MAX_FAILS mots de passe faux dans la fenêtre."""
+    if _recent_fails(user_id, _password_fails) >= _MAX_FAILS:
+        raise HTTPException(429, "Trop de tentatives. Réessaie dans quelques minutes.")
+    try:
+        yield
+    except db.RegistrationError as e:
+        if e.code == "wrong_password":
+            _record_fail(user_id, _password_fails)
+        raise
+    _password_fails.pop(user_id, None)
+
+
 @router.post("/auth/login", response_model=MeResponse)
 def login(body: LoginRequest, response: Response):
     username = body.username.strip()
@@ -56,16 +74,22 @@ def login(body: LoginRequest, response: Response):
     return MeResponse(username=username)
 
 
-_REGISTER_ERRORS = {
+_ACCOUNT_ERRORS = {
     "weak_password": (400, "Le mot de passe doit faire au moins 8 caractères."),
     "invalid_input": (400, "Identifiant ou adresse email invalide."),
     "invalid_invite": (400, "Invitation invalide ou expirée."),
     "email_mismatch": (400, "Cette invitation est liée à une autre adresse email."),
     "username_taken": (409, "Cet identifiant est déjà pris."),
     "invalid_username": (400, "Le pseudo doit faire entre 1 et 30 caractères."),
-    "wrong_password": (400, "Mot de passe actuel incorrect."),
+    "wrong_password": (400, "Mot de passe incorrect."),
     "email_taken": (409, "Cette adresse email est déjà utilisée."),
 }
+
+
+def account_error(e: db.RegistrationError, fallback: str) -> HTTPException:
+    """Erreur d'inscription ou de réglage du compte → réponse HTTP avec son message."""
+    status, msg = _ACCOUNT_ERRORS.get(e.code, (400, fallback))
+    return HTTPException(status, msg)
 
 
 @router.get("/auth/invite/{token}", response_model=InviteInfo)
@@ -84,8 +108,7 @@ def register(body: RegisterRequest):
             body.invite_token, body.username, body.email, body.password
         )
     except db.RegistrationError as e:
-        status, msg = _REGISTER_ERRORS.get(e.code, (400, "Inscription impossible."))
-        raise HTTPException(status, msg)
+        raise account_error(e, "Inscription impossible.")
     emailer.send_verification_email(body.email.strip().lower(), body.username.strip(), vtoken)
     return MessageResponse(
         message="Compte créé. Vérifie ta boîte mail pour activer ton compte."
@@ -170,23 +193,17 @@ def change_username(body: UsernameRequest, user_id: int = Uid):
     try:
         username = db.change_username(user_id, body.username)
     except db.RegistrationError as e:
-        status, msg = _REGISTER_ERRORS.get(e.code, (400, "Changement de pseudo impossible."))
-        raise HTTPException(status, msg)
+        raise account_error(e, "Changement de pseudo impossible.")
     return MeResponse(username=username)
 
 
 @router.post("/me/password", response_model=MessageResponse)
 def change_password(body: PasswordChangeRequest, request: Request, user_id: int = Uid):
     """Nouveau mot de passe : il faut l'actuel. Les autres appareils sont déconnectés."""
-    if _recent_fails(user_id, _password_fails) >= _MAX_FAILS:
-        raise HTTPException(429, "Trop de tentatives. Réessaie dans quelques minutes.")
     try:
-        db.change_password(user_id, body.current_password, body.new_password,
-                           request.cookies.get(deps.COOKIE_NAME))
+        with password_attempt(user_id):
+            db.change_password(user_id, body.current_password, body.new_password,
+                               request.cookies.get(deps.COOKIE_NAME))
     except db.RegistrationError as e:
-        if e.code == "wrong_password":
-            _record_fail(user_id, _password_fails)
-        status, msg = _REGISTER_ERRORS.get(e.code, (400, "Changement de mot de passe impossible."))
-        raise HTTPException(status, msg)
-    _password_fails.pop(user_id, None)
+        raise account_error(e, "Changement de mot de passe impossible.")
     return MessageResponse(message="Mot de passe modifié. Tes autres appareils ont été déconnectés.")

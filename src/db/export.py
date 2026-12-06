@@ -8,19 +8,9 @@ from __future__ import annotations
 
 import datetime as dt
 
-from .connection import connect
+from .connection import connect, iso
 
 FORMAT_VERSION = 1
-
-
-def _iso(v: str | None) -> str | None:
-    """'AAAA-MM-JJ HH:MM:SS' → ISO 8601 (la valeur telle quelle si illisible)."""
-    if not v:
-        return None
-    try:
-        return dt.datetime.fromisoformat(v).isoformat()
-    except ValueError:
-        return v
 
 
 def export_user_data(user_id: int) -> dict:
@@ -47,20 +37,20 @@ def export_user_data(user_id: int) -> dict:
         ep = episodes.setdefault(uuid, {}).setdefault((season, number), {
             "season": season, "number": number, "title": name,
             "special": bool(special), "watched": []})
-        ep["watched"].append(_iso(watched_at))
+        ep["watched"].append(iso(watched_at))
 
     series = [{
         "title": title, "tmdb_id": tmdb_id, "imdb_id": imdb_id, "tvdb_id": tvdb_id,
-        "favorite": bool(fav), "added_at": _iso(created),
+        "favorite": bool(fav), "added_at": iso(created),
         "episodes": list(episodes.get(uuid, {}).values()),
     } for uuid, title, tmdb_id, imdb_id, tvdb_id, fav, created in series_rows]
 
     movie_watches: dict[str, list] = {}
     for uuid, watched_at in mw_rows:
-        movie_watches.setdefault(uuid, []).append(_iso(watched_at))
+        movie_watches.setdefault(uuid, []).append(iso(watched_at))
     movies = [{
         "title": title, "year": year, "tmdb_id": tmdb_id, "imdb_id": imdb_id, "tvdb_id": tvdb_id,
-        "favorite": bool(fav), "added_at": _iso(created), "watched": movie_watches.get(uuid, []),
+        "favorite": bool(fav), "added_at": iso(created), "watched": movie_watches.get(uuid, []),
     } for uuid, title, year, tmdb_id, imdb_id, tvdb_id, fav, created in movie_rows]
 
     return {

@@ -49,6 +49,16 @@ def fmt(ts: dt.datetime | None) -> str | None:
     return None if ts is None else ts.strftime("%Y-%m-%d %H:%M:%S")
 
 
+def iso(v: str | None) -> str | None:
+    """Horodatage de la base ('AAAA-MM-JJ HH:MM:SS') → ISO 8601, ou None."""
+    if not v:
+        return None
+    try:
+        return dt.datetime.fromisoformat(v).isoformat()
+    except ValueError:
+        return None
+
+
 def now(**delta) -> str:
     """Instant présent au format de la base, décalé de `delta` (ex. ``now(days=30)``)."""
     return fmt(dt.datetime.now() + dt.timedelta(**delta))

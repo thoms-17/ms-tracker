@@ -16,6 +16,19 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.17.0",
+    date: "2026-12-06",
+    items: [
+      { kind: "new", text: "Page « Mon profil », accessible depuis votre avatar : votre bibliothèque en chiffres et les réglages de votre compte." },
+      { kind: "new", text: "Modifiez votre pseudo et votre mot de passe depuis le profil. Un œil permet d'afficher le mot de passe que vous tapez." },
+      { kind: "new", text: "Watchlist : ajoutez une série ou un film à regarder plus tard grâce au signet présent sur les affiches et les fiches. Le titre quitte la liste dès que vous le regardez. Elle a sa page, avec un onglet Séries et un onglet Films." },
+      { kind: "new", text: "Depuis une affiche, cochez un film avec « + », changez son nombre de visionnages ou lancez le revisionnage d'une série, sans ouvrir sa page." },
+      { kind: "new", text: "Exportez tous vos visionnages (séries, épisodes et films, avec leurs dates) dans un fichier." },
+      { kind: "new", text: "Vous pouvez supprimer votre compte depuis le profil. Toutes vos données sont alors effacées." },
+      { kind: "improve", text: "Les affiches ont la même taille partout dans l'application, avec des boutons identiques." },
+    ],
+  },
+  {
     version: "1.16.0",
     date: "2026-12-05",
     items: [

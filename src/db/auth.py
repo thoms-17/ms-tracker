@@ -52,6 +52,15 @@ def _username_taken(conn, username: str, except_id: int | None = None) -> bool:
 
 
 # --------------------------------------------------------------- mots de passe ---
+def _hash_matches(stored: str | None, password: str) -> bool:
+    """Le mot de passe correspond-il au hash ? Sans hash (compte inconnu ou sans mot de
+    passe), on vérifie quand même contre un hash factice : même durée de réponse, rien
+    à deviner sur l'existence du compte."""
+    try:
+        _ph.verify(stored or _DUMMY_HASH, password)
+    except Exception:  # mot de passe faux (VerifyMismatchError) ou hash illisible
+        return False
+    return stored is not None
 def set_password(user_id: int, password: str) -> None:
     with connect() as conn:
         conn.execute("UPDATE users SET password_hash=? WHERE id=?", (_ph.hash(password), user_id))
@@ -64,14 +73,7 @@ def verify_credentials(username: str, password: str) -> int | None:
             "SELECT id, password_hash, is_active FROM users WHERE username=?", (username,)
         ).fetchone()
 
-    stored = row[1] if row else None
-    try:
-        _ph.verify(stored or _DUMMY_HASH, password)
-        ok = True
-    except Exception:  # mot de passe faux (VerifyMismatchError) ou hash illisible
-        ok = False
-
-    if not row or stored is None or not row[2] or not ok:
+    if not _hash_matches(row[1] if row else None, password) or not row[2]:
         return None
     return row[0]
 
@@ -308,11 +310,7 @@ def password_matches(user_id: int, password: str) -> bool:
     """Le mot de passe est-il celui du compte ? (confirmation d'une action sensible)"""
     with connect() as conn:
         row = conn.execute("SELECT password_hash FROM users WHERE id=?", (user_id,)).fetchone()
-    try:
-        _ph.verify((row and row[0]) or _DUMMY_HASH, password)
-        return bool(row and row[0])
-    except Exception:
-        return False
+    return _hash_matches(row[0] if row else None, password)
 
 
 def change_password(user_id: int, current: str, new: str, keep_token: str | None) -> None:

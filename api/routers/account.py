@@ -4,14 +4,14 @@ from __future__ import annotations
 import datetime as dt
 import json
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, Response
 
 from src import db
 
 from .. import deps
 from ..deps import Uid
 from ..schemas import AccountDeleteRequest
-from .auth import _MAX_FAILS, _password_fails, _record_fail, _recent_fails
+from .auth import account_error, password_attempt
 
 router = APIRouter(tags=["account"])
 
@@ -34,12 +34,9 @@ def delete_account(body: AccountDeleteRequest, response: Response, user_id: int 
 
     Les essais de mot de passe comptent avec ceux du changement de mot de passe.
     """
-    if _recent_fails(user_id, _password_fails) >= _MAX_FAILS:
-        raise HTTPException(429, "Trop de tentatives. Réessaie dans quelques minutes.")
     try:
-        db.delete_account(user_id, body.password)
-    except db.RegistrationError:
-        _record_fail(user_id, _password_fails)
-        raise HTTPException(400, "Mot de passe incorrect.")
-    _password_fails.pop(user_id, None)
+        with password_attempt(user_id):
+            db.delete_account(user_id, body.password)
+    except db.RegistrationError as e:
+        raise account_error(e, "Suppression du compte impossible.")
     deps.clear_session_cookie(response)

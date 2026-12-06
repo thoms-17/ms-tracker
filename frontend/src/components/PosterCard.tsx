@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { posterUrl } from "../api";
-import { useCanBookmark } from "../watchlist";
+import { useIsEnCours } from "../watchlist";
 import { MovieCounter } from "./MovieWatch";
 import Poster from "./Poster";
 import SeriesWatch from "./SeriesWatch";
@@ -28,7 +28,7 @@ export interface CardTitle {
  *    s'il n'est pas vu, sinon le nombre : Revu / Enlever…) ; série vue en entier et pas
  *    « En cours » (Revoir toute la série) ; sinon `tag` ;
  *  · en haut à droite, le × (`onDismiss`) puis le signet « À regarder plus tard »
- *    (`bookmark`) — films toujours, séries sauf « En cours » (voir useCanBookmark).
+ *    (`bookmark`) — films toujours, séries sauf « En cours » (voir useBookmark).
  * L'écran n'ajoute que ce qui lui est propre : `overlay` (pastilles sur l'affiche),
  * `beforeTitle` (progression), `sub` (ligne sous le titre), `footer` (bouton).
  */
@@ -66,13 +66,7 @@ export default function PosterCard({
   const pick = to ? <Link to={to} className="pcard-pick" title={title}>{poster}</Link>
     : onPick ? <button type="button" className="pcard-pick" onClick={onPick} title={title}>{poster}</button>
     : <div className="pcard-pick">{poster}</div>;
-  const counter = !watchable ? null
-    : item.media === "movie" ? <MovieCounter tmdbId={item.tmdbId ?? null} fallback={{ uuid: item.uuid, views }} />
-    : item.media === "tv" && views && views > 0 ? <SeriesCounter item={item} views={views} /> : null;
-  const pin = bookmark && item.media && item.tmdbId != null
-    ? <WatchlistPin target={{ media: item.media, tmdb_id: item.tmdbId, title: item.title,
-        poster_path: item.posterPath, year: item.year ?? null }} />
-    : null;
+  const counter = watchable && hasCounter(item, views) ? <TitleCounter item={item} views={views} /> : null;
 
   return (
     <div className={`pcard${to || onPick ? " pickable" : ""}`}>
@@ -87,7 +81,7 @@ export default function PosterCard({
               ×
             </button>
           )}
-          {pin}
+          {bookmark && <TitlePin item={item} />}
         </div>
       </div>
       {beforeTitle}
@@ -101,12 +95,27 @@ export default function PosterCard({
   );
 }
 
+/** Un compteur peut-il s'afficher ? Film : toujours (« + » s'il n'est pas vu) ; série : déjà vue en entier. */
+const hasCounter = (item: CardTitle, views?: number) =>
+  item.media === "movie" || (item.media === "tv" && !!views && views > 0);
+
 /**
- * Compteur d'une série vue en entier, sauf « En cours » (sa progression y est déjà
- * affichée, « revoir toute la série » n'y a pas de sens).
+ * Compteur de visionnages cliquable d'un titre, selon les règles de l'appli : film
+ * (« + » ou Revu / Enlever…) ; série vue en entier (Revoir toute la série), sauf
+ * « En cours » (sa progression y est déjà affichée). Sur les affiches et dans les lignes
+ * (vue liste de Vus, recherche).
  */
-function SeriesCounter({ item, views }: { item: CardTitle; views: number }) {
-  const libre = useCanBookmark()({ media: "tv", tmdb_id: item.tmdbId ?? -1 });
-  if (!item.uuid || !libre) return null;
+export function TitleCounter({ item, views }: { item: CardTitle; views?: number }) {
+  const isEnCours = useIsEnCours();
+  if (item.media === "movie")
+    return <MovieCounter tmdbId={item.tmdbId ?? null} fallback={{ uuid: item.uuid, views }} />;
+  if (item.media !== "tv" || !views || !item.uuid || isEnCours(item.tmdbId)) return null;
   return <SeriesWatch uuid={item.uuid} title={item.title ?? "cette série"} passes={views} />;
+}
+
+/** Signet « À regarder plus tard » d'un titre TMDB (affiche, ligne de liste ou de recherche). */
+export function TitlePin({ item }: { item: CardTitle }) {
+  if (!item.media || item.tmdbId == null) return null;
+  return <WatchlistPin target={{ media: item.media, tmdb_id: item.tmdbId,
+    title: item.title, poster_path: item.posterPath, year: item.year ?? null }} />;
 }

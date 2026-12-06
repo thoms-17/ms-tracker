@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
-import { DeleteAccountModal, PasswordModal, UsernameModal } from "../components/AccountModals";
+import { DeleteAccountModal, PasswordModal, UsernameModal, useExportData } from "../components/AccountModals";
 import Avatar from "../components/Avatar";
 import BackLink from "../components/BackLink";
 import Spinner from "../components/Spinner";
 import { tabHref } from "../tabs";
-import { signalerEchec } from "../toast";
 import { useWatchlist } from "../watchlist";
 
 const nombre = (n: number) => n.toLocaleString("fr-FR");
@@ -26,10 +25,7 @@ export default function Profile() {
   const watchTime = useQuery({ queryKey: ["watchTime"], queryFn: api.watchTime });
   const watchlist = useWatchlist().data;
   const [editing, setEditing] = useState<"username" | "password" | "delete" | null>(null);
-  const exporter = useMutation({
-    mutationFn: api.exportData,
-    onError: (e) => signalerEchec(e, "Échec — export impossible"),
-  });
+  const exporter = useExportData();
 
   if (profile.isLoading) return <Spinner />;
   const p = profile.data;

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
-import PasswordInput from "../components/PasswordInput";
+import PasswordInput, { MIN_PASSWORD_LEN } from "../components/PasswordInput";
 import { AuthCard, AuthMessage } from "../components/AuthCard";
 
 /** Réinitialisation du mot de passe via lien reçu par email : /reset/:token */
@@ -47,14 +47,14 @@ export default function ResetPassword() {
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (password.length >= 8 && password === confirm) reset.mutate();
+    if (password.length >= MIN_PASSWORD_LEN && password === confirm) reset.mutate();
   };
 
   return (
     <div className="login-wrap">
       <form className="login-card" onSubmit={onSubmit}>
         <h1 className="login-title">Nouveau mot de passe</h1>
-        <p className="login-sub">Choisis un nouveau mot de passe (8 caractères minimum).</p>
+        <p className="login-sub">Choisis un nouveau mot de passe ({MIN_PASSWORD_LEN} caractères minimum).</p>
         <label className="login-field">
           <span>Nouveau mot de passe</span>
           <PasswordInput
@@ -72,7 +72,7 @@ export default function ResetPassword() {
         {errorMsg && <p className="login-error">{errorMsg}</p>}
         <button
           type="submit" className="btn primary login-submit"
-          disabled={reset.isPending || password.length < 8 || password !== confirm}
+          disabled={reset.isPending || password.length < MIN_PASSWORD_LEN || password !== confirm}
         >
           {reset.isPending ? "Mise à jour…" : "Réinitialiser"}
         </button>

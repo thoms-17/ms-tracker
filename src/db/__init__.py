@@ -9,7 +9,8 @@ appelants utilisent simplement `from src import db` puis `db.tracked_series()`, 
 """
 from __future__ import annotations
 
-from .auth import (RegistrationError, change_password, change_username, password_matches,
+from .account import delete_account
+from .auth import (RegistrationError, change_password, change_username,
                    create_email_token, create_invite,
                    create_reset_token, create_session, delete_session,
                    delete_user_sessions, get_active_user_by_email, get_invite,
@@ -17,10 +18,8 @@ from .auth import (RegistrationError, change_password, change_username, password
                    reset_password, reset_token_valid, set_active, set_email,
                    set_password, user_id_for_session, verify_credentials,
                    verify_email_token)
-from .account import delete_account
+from .connection import DB_PATH, NotOwned, connect, fmt, iso, now
 from .export import export_user_data
-from .watchlist import add_to_watchlist, remove_from_watchlist, watchlist_items
-from .connection import DB_PATH, NotOwned, connect, fmt, now
 from .mutations import (add_episode_watch, add_movie_watch, catch_up_episode,
                         dismiss_rewatch, mark_season, mark_series,
                         remove_series_watch, rewatch_series,
@@ -46,3 +45,4 @@ from .social import (SocialError, accept_friend, accept_share, align_share,
 from .tmdb import (add_movie_from_tmdb, add_series_from_tmdb,
                    refresh_series_from_tmdb, sync_genres, sync_images,
                    sync_updates)
+from .watchlist import add_to_watchlist, remove_from_watchlist, watchlist_items

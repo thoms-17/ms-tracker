@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
-import PasswordInput from "../components/PasswordInput";
+import PasswordInput, { MIN_PASSWORD_LEN } from "../components/PasswordInput";
 import { AuthCard, AuthMessage } from "../components/AuthCard";
 
 /** Inscription via lien d'invitation : /register/:token */
@@ -80,7 +80,7 @@ export default function Register() {
           />
         </label>
         <label className="login-field">
-          <span>Mot de passe (8 caractères minimum)</span>
+          <span>Mot de passe ({MIN_PASSWORD_LEN} caractères minimum)</span>
           <PasswordInput autoComplete="new-password"
             value={password} onChange={(e) => setPassword(e.target.value)}
           />
@@ -90,7 +90,7 @@ export default function Register() {
 
         <button
           type="submit" className="btn primary login-submit"
-          disabled={register.isPending || !username.trim() || !emailValue.trim() || password.length < 8}
+          disabled={register.isPending || !username.trim() || !emailValue.trim() || password.length < MIN_PASSWORD_LEN}
         >
           {register.isPending ? "Création…" : "Créer mon compte"}
         </button>
