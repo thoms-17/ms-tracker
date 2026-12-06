@@ -304,20 +304,24 @@ def change_username(user_id: int, username: str) -> str:
     return username
 
 
+def password_matches(user_id: int, password: str) -> bool:
+    """Le mot de passe est-il celui du compte ? (confirmation d'une action sensible)"""
+    with connect() as conn:
+        row = conn.execute("SELECT password_hash FROM users WHERE id=?", (user_id,)).fetchone()
+    try:
+        _ph.verify((row and row[0]) or _DUMMY_HASH, password)
+        return bool(row and row[0])
+    except Exception:
+        return False
+
+
 def change_password(user_id: int, current: str, new: str, keep_token: str | None) -> None:
     """Change le mot de passe après vérification de l'actuel.
 
     Lève RegistrationError('wrong_password' | 'weak_password'). Déconnecte les autres
     appareils ; la session `keep_token` (celle qui fait la demande) reste ouverte.
     """
-    with connect() as conn:
-        row = conn.execute("SELECT password_hash FROM users WHERE id=?", (user_id,)).fetchone()
-    try:
-        _ph.verify((row and row[0]) or _DUMMY_HASH, current)
-        ok = bool(row and row[0])
-    except Exception:
-        ok = False
-    if not ok:
+    if not password_matches(user_id, current):
         raise RegistrationError("wrong_password")
     if len(new) < MIN_PASSWORD_LEN:
         raise RegistrationError("weak_password")

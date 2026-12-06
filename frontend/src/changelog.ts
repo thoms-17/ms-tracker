@@ -112,6 +112,15 @@ export function markNewsSeen(username: string) {
   listeners.forEach((fn) => fn());
 }
 
+/** Compte supprimé : oublie aussi ce qu'il avait vu des nouveautés sur cet appareil. */
+export function forgetNewsSeen(username: string) {
+  try {
+    localStorage.removeItem(key(username));
+  } catch {
+    /* stockage indisponible : rien à effacer */
+  }
+}
+
 /** Après un changement de pseudo : garde ce qui a déjà été vu (sinon la popup reviendrait). */
 export function renameNewsSeen(oldName: string, newName: string) {
   try {

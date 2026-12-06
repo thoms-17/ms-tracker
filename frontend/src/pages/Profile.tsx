@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "../api";
-import { PasswordModal, UsernameModal } from "../components/AccountModals";
+import { DeleteAccountModal, PasswordModal, UsernameModal } from "../components/AccountModals";
 import Avatar from "../components/Avatar";
 import BackLink from "../components/BackLink";
 import Spinner from "../components/Spinner";
@@ -19,13 +19,13 @@ const moisAnnee = (iso: string) =>
 /**
  * Page « Mon profil » : qui je suis, ce que contient ma bibliothèque, les réglages
  * du compte (pseudo, mot de passe) et l'export des données, avec des liens vers les
- * amis, la watchlist et les stats. Accueillera ensuite la suppression du compte.
+ * amis, la watchlist et les stats ; tout en bas, la suppression du compte.
  */
 export default function Profile() {
   const profile = useQuery({ queryKey: ["profile"], queryFn: api.profile });
   const watchTime = useQuery({ queryKey: ["watchTime"], queryFn: api.watchTime });
   const watchlist = useWatchlist().data;
-  const [editing, setEditing] = useState<"username" | "password" | null>(null);
+  const [editing, setEditing] = useState<"username" | "password" | "delete" | null>(null);
   const exporter = useMutation({
     mutationFn: api.exportData,
     onError: (e) => signalerEchec(e, "Échec — export impossible"),
@@ -115,8 +115,22 @@ export default function Profile() {
         </Link>
       </section>
 
+      <section>
+        <h3 className="section-title">Zone sensible</h3>
+        <div className="profile-links">
+          <button type="button" className="profile-link danger" onClick={() => setEditing("delete")}>
+            <span>
+              Supprimer mon compte
+              <span className="muted profile-hint">Définitif : toutes tes données seront effacées</span>
+            </span>
+            <span>›</span>
+          </button>
+        </div>
+      </section>
+
       {editing === "username" && <UsernameModal current={p.username} onClose={() => setEditing(null)} />}
       {editing === "password" && <PasswordModal onClose={() => setEditing(null)} />}
+      {editing === "delete" && <DeleteAccountModal username={p.username} onClose={() => setEditing(null)} />}
     </div>
   );
 }

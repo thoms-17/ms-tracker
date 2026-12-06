@@ -29,6 +29,7 @@
 .profile-link + .profile-link { border-top: 1px solid rgba(255, 255, 255, 0.06); }
 .profile-link:hover { background: rgba(255, 255, 255, 0.05); }
 .profile-link:disabled { cursor: progress; opacity: 0.7; }
+.profile-link.danger { color: #ff6b6b; }
 .profile-hint { display: block; margin-top: 2px; font-size: 13px; }
 
 /* Formulaires des fenêtres « pseudo » et « mot de passe » */

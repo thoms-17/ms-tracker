@@ -94,6 +94,7 @@ export const api = {
   addToWatchlist: (media: "tv" | "movie", tmdb_id: number) => req<void>("/watchlist", jsonBody({ media, tmdb_id })),
   removeFromWatchlist: (media: "tv" | "movie", tmdb_id: number) =>
     req<void>(`/watchlist/${media}/${tmdb_id}`, { method: "DELETE" }),
+  deleteAccount: (password: string) => req<void>("/me/delete", jsonBody({ password })),
   exportData: () => download("/me/export", "ms-tracker.json"),
   changeUsername: (username: string) => req<{ username: string }>("/me/username", jsonBody({ username })),
   changePassword: (current_password: string, new_password: string) =>

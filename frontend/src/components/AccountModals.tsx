@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
-import { renameNewsSeen } from "../changelog";
+import { forgetNewsSeen, renameNewsSeen } from "../changelog";
+import { clearPersistedCache } from "../persist";
+import { signalerEchec } from "../toast";
 import type { Profile } from "../types";
 import Modal from "./Modal";
 import PasswordInput from "./PasswordInput";
@@ -115,6 +117,62 @@ export function PasswordModal({ onClose }: { onClose: () => void }) {
           <button type="button" className="btn" onClick={onClose}>Annuler</button>
           <button type="submit" className="btn primary" disabled={!valid || save.isPending}>
             {save.isPending ? "Enregistrement…" : "Enregistrer"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+/**
+ * Fenêtre « Supprimer mon compte » : ce qui disparaît, l'export proposé juste avant,
+ * puis le mot de passe pour confirmer. Une fois supprimé, l'appareil est vidé comme à
+ * la déconnexion et l'appli revient à l'accueil public.
+ */
+export function DeleteAccountModal({ username, onClose }: { username: string; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [password, setPassword] = useState("");
+  const exporter = useMutation({
+    mutationFn: api.exportData,
+    onError: (e) => signalerEchec(e, "Échec — export impossible"),
+  });
+  const remove = useMutation({
+    mutationFn: () => api.deleteAccount(password),
+    onSuccess: () => {
+      forgetNewsSeen(username);
+      qc.setQueryData(["me"], null); // retour à l'accueil public
+      qc.clear();
+      clearPersistedCache();
+    },
+  });
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (password) remove.mutate();
+  };
+  const error = messageOf(remove.error, "Suppression impossible.");
+
+  return (
+    <Modal onClose={onClose} closeOnScroll={false} labelledBy="delete-title">
+      <form className="modal-form" onSubmit={onSubmit}>
+        <h3 id="delete-title" className="modal-title">Supprimer mon compte ?</h3>
+        <p className="muted">
+          Ton compte et toutes tes données seront supprimés <strong>définitivement</strong> : séries,
+          films et visionnages, watchlist, amis et groupes de visionnage. Les membres de tes groupes
+          gardent leurs propres visionnages. Cette action ne se défait pas.
+        </p>
+        <button type="button" className="btn" disabled={exporter.isPending} onClick={() => exporter.mutate()}>
+          {exporter.isPending ? "Préparation…" : exporter.isSuccess ? "Visionnages exportés ✓" : "Exporter mes visionnages d'abord"}
+        </button>
+        <label className="login-field">
+          <span>Ton mot de passe, pour confirmer</span>
+          <PasswordInput autoComplete="current-password" value={password}
+            onChange={(e) => setPassword(e.target.value)} />
+        </label>
+        {error && <p className="login-error">{error}</p>}
+        <div className="modal-actions">
+          <button type="button" className="btn" onClick={onClose}>Annuler</button>
+          <button type="submit" className="btn danger" disabled={!password || remove.isPending}>
+            {remove.isPending ? "Suppression…" : "Supprimer définitivement"}
           </button>
         </div>
       </form>
