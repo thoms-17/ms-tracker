@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
+import PasswordInput from "../components/PasswordInput";
 import { AuthCard, AuthMessage } from "../components/AuthCard";
 
 /** Réinitialisation du mot de passe via lien reçu par email : /reset/:token */
@@ -56,15 +57,14 @@ export default function ResetPassword() {
         <p className="login-sub">Choisis un nouveau mot de passe (8 caractères minimum).</p>
         <label className="login-field">
           <span>Nouveau mot de passe</span>
-          <input
-            autoFocus type="password" autoComplete="new-password"
+          <PasswordInput
+            autoFocus autoComplete="new-password"
             value={password} onChange={(e) => setPassword(e.target.value)}
           />
         </label>
         <label className="login-field">
           <span>Confirme le mot de passe</span>
-          <input
-            type="password" autoComplete="new-password"
+          <PasswordInput autoComplete="new-password"
             value={confirm} onChange={(e) => setConfirm(e.target.value)}
           />
         </label>

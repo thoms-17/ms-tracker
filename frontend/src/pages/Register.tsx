@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
+import PasswordInput from "../components/PasswordInput";
 import { AuthCard, AuthMessage } from "../components/AuthCard";
 
 /** Inscription via lien d'invitation : /register/:token */
@@ -80,8 +81,7 @@ export default function Register() {
         </label>
         <label className="login-field">
           <span>Mot de passe (8 caractères minimum)</span>
-          <input
-            type="password" autoComplete="new-password"
+          <PasswordInput autoComplete="new-password"
             value={password} onChange={(e) => setPassword(e.target.value)}
           />
         </label>

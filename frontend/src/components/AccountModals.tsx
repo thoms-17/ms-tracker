@@ -4,6 +4,7 @@ import { api, ApiError } from "../api";
 import { renameNewsSeen } from "../changelog";
 import type { Profile } from "../types";
 import Modal from "./Modal";
+import PasswordInput from "./PasswordInput";
 
 const MIN_PASSWORD = 8;
 const MAX_USERNAME = 30;
@@ -94,17 +95,17 @@ export function PasswordModal({ onClose }: { onClose: () => void }) {
         <h3 id="password-title" className="modal-title">Changer de mot de passe</h3>
         <label className="login-field">
           <span>Mot de passe actuel</span>
-          <input autoFocus type="password" autoComplete="current-password"
+          <PasswordInput autoFocus autoComplete="current-password"
             value={current} onChange={(e) => setCurrent(e.target.value)} />
         </label>
         <label className="login-field">
           <span>Nouveau mot de passe ({MIN_PASSWORD} caractères minimum)</span>
-          <input type="password" autoComplete="new-password"
+          <PasswordInput autoComplete="new-password"
             value={next} onChange={(e) => setNext(e.target.value)} />
         </label>
         <label className="login-field">
           <span>Confirme le nouveau mot de passe</span>
-          <input type="password" autoComplete="new-password"
+          <PasswordInput autoComplete="new-password"
             value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         </label>
         {tooShort && <p className="login-error">Le mot de passe doit faire au moins {MIN_PASSWORD} caractères.</p>}
