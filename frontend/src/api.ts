@@ -16,6 +16,7 @@ import type {
   Trending,
   UpcomingItem,
   WatchProviders,
+  WatchlistItem,
   WatchTime,
 } from "./types";
 
@@ -89,6 +90,10 @@ export const api = {
     req<{ username: string }>("/auth/login", jsonBody({ username, password })),
   logout: () => req<void>("/auth/logout", { method: "POST" }),
   profile: () => req<Profile>("/me/profile"),
+  watchlist: () => req<WatchlistItem[]>("/watchlist"),
+  addToWatchlist: (media: "tv" | "movie", tmdb_id: number) => req<void>("/watchlist", jsonBody({ media, tmdb_id })),
+  removeFromWatchlist: (media: "tv" | "movie", tmdb_id: number) =>
+    req<void>(`/watchlist/${media}/${tmdb_id}`, { method: "DELETE" }),
   exportData: () => download("/me/export", "ms-tracker.json"),
   changeUsername: (username: string) => req<{ username: string }>("/me/username", jsonBody({ username })),
   changePassword: (current_password: string, new_password: string) =>

@@ -19,6 +19,7 @@ interface Rewatch {
 export interface SeriesSummary {
   uuid: string;
   title: string;
+  tmdb_id: number | null;
   poster_path: string | null;
   status: string | null;
   n_watched: number;
@@ -214,6 +215,7 @@ export interface MovieLink {
   year: string | null;
   poster_path: string | null;
   watched_count: number;
+  uuid: string | null;  // le film dans la bibliothèque, s'il a été vu
 }
 
 export interface TmdbMoviePreview {
@@ -291,6 +293,16 @@ export interface Recommendation {
 export interface Recommendations {
   tv: Recommendation[];
   movie: Recommendation[];
+}
+
+// ------------------------------------------------------- À regarder plus tard ---
+export interface WatchlistItem {
+  media: "tv" | "movie";
+  tmdb_id: number;
+  title: string | null;
+  year: number | null;
+  poster_path: string | null;
+  added_at: string | null;
 }
 
 // ------------------------------------------------------------------- profil ---

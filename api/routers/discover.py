@@ -175,7 +175,8 @@ def movie_preview(tmdb_id: int, user_id: int = Uid):
     views = db.movie_views_by_tmdb(user_id)
 
     def link(m: dict) -> MovieLink:
-        return MovieLink(**m, watched_count=views.get(m["tmdb_id"], 0))
+        uuid, n = views.get(m["tmdb_id"], (None, 0))
+        return MovieLink(**m, watched_count=n, uuid=uuid)
 
     coll = page["collection"]
     return TmdbMoviePreview(
@@ -190,7 +191,7 @@ def movie_preview(tmdb_id: int, user_id: int = Uid):
         trailer_key=page["trailer_key"],
         collection=MovieCollection(name=coll["name"], parts=[link(m) for m in coll["parts"]]) if coll else None,
         # à découvrir : ni les films déjà vus, ni ceux déjà affichés dans la saga
-        similar=[link(m) for m in page["similar"] if not views.get(m["tmdb_id"])
+        similar=[link(m) for m in page["similar"] if m["tmdb_id"] not in views
                  and not (coll and any(p["tmdb_id"] == m["tmdb_id"] for p in coll["parts"]))],
     )
 

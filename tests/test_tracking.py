@@ -189,7 +189,8 @@ def test_movie_page(client, monkeypatch):
     assert (m["title"], m["watched_count"], m["uuid"]) == ("Épisode II", 0, None)
     assert m["genres"] == ["Science-fiction", "Aventure"]
     assert (m["directors"], m["trailer_key"], m["cast"][0]["character"]) == (["George Lucas"], "abc", "Obi-Wan")
-    assert [(p["title"], p["watched_count"]) for p in m["collection"]["parts"]] == [("Épisode I", 2), ("Épisode II", 0)]
+    assert [(p["title"], p["watched_count"], p["uuid"]) for p in m["collection"]["parts"]] == [
+        ("Épisode I", 2, seen), ("Épisode II", 0, None)]
     # ni les films déjà vus, ni ceux de la saga
     assert [s["title"] for s in m["similar"]] == ["Autre"]
 

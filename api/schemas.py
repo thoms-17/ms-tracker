@@ -106,6 +106,7 @@ class Rewatch(BaseModel):
 class SeriesSummary(BaseModel):
     uuid: str
     title: str
+    tmdb_id: int | None = None
     poster_path: str | None = None
     status: str | None = None
     n_watched: int
@@ -236,6 +237,7 @@ class MovieLink(BaseModel):
     year: str | None = None
     poster_path: str | None = None
     watched_count: int = 0   # visionnages de l'utilisateur
+    uuid: str | None = None  # le film dans sa bibliothèque, s'il l'a vu
 
 
 class SeriesLink(BaseModel):
@@ -459,3 +461,18 @@ class MarkResult(BaseModel):
 
 class StatusResult(BaseModel):
     status: str                  # 'pending' | 'accepted'
+
+
+# ------------------------------------------------------- À regarder plus tard ---
+class WatchlistAdd(BaseModel):
+    media: str          # 'tv' | 'movie'
+    tmdb_id: int
+
+
+class WatchlistItem(BaseModel):
+    media: str
+    tmdb_id: int
+    title: str | None = None
+    year: int | None = None
+    poster_path: str | None = None
+    added_at: str | None = None   # ISO 8601

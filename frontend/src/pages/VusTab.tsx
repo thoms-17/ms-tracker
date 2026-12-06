@@ -1,14 +1,15 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api, posterUrl } from "../api";
 import Historique from "../components/Historique";
 import MaybeLink from "../components/MaybeLink";
 import Poster from "../components/Poster";
-import WatchControl from "../components/WatchControl";
+import PosterCard from "../components/PosterCard";
+import MovieWatch from "../components/MovieWatch";
+import SeriesWatch from "../components/SeriesWatch";
+import { WatchlistPin } from "../components/WatchlistButton";
 import { monthYear } from "../format";
-import type { MovieItem } from "../types";
-import { useOptimisticWatch } from "../watch";
 
 type Mode = "series" | "movies" | "historique";
 type Sort = "recent" | "az" | "rewatch";
@@ -55,7 +56,7 @@ export default function VusTab() {
   const raw: Item[] =
     mode === "series"
       ? completed.map((s) => ({
-          kind: "series", uuid: s.uuid, tmdbId: null, title: s.title, poster: s.poster_path,
+          kind: "series", uuid: s.uuid, tmdbId: s.tmdb_id, title: s.title, poster: s.poster_path,
           year: s.last_watched ? new Date(s.last_watched).getFullYear() : null,
           date: s.last_watched, times: s.times_watched, rewatch: s.total_rewatch,
         }))
@@ -115,8 +116,8 @@ export default function VusTab() {
       {mode !== "historique" && plusRevus.length >= 3 && (
         <section className="podium" aria-label="Tes plus revus">
           <h3 className="section-title">Tes plus revus</h3>
-          <div className="podium-row">
-            {plusRevus.map((it) => <PodiumCard key={it.uuid} it={it} />)}
+          <div className="trending-row">
+            {plusRevus.map((it) => <VusPoster key={it.uuid} it={it} />)}
           </div>
         </section>
       )}
@@ -126,14 +127,29 @@ export default function VusTab() {
       ) : items.length === 0 ? (
         <p className="muted">Rien à afficher.</p>
       ) : view === "grid" ? (
-        <div className={`grid${mode === "movies" ? " movies" : ""}`}>
-          {items.map((it) => <VusCard key={it.uuid} it={it} />)}
+        <div className="poster-grid">
+          {items.map((it) => <VusPoster key={it.uuid} it={it} />)}
         </div>
       ) : (
         <div className="list">{items.map((it) => <VusRow key={it.uuid} it={it} />)}</div>
       )}
     </>
   );
+}
+
+/** Compteur de visionnages cliquable de la vue liste : Revu / Enlever… (film), Revoir toute la série (série). */
+function Counter({ it }: { it: Item }) {
+  return it.kind === "movie"
+    ? <MovieWatch uuid={it.uuid} tmdbId={it.tmdbId} count={it.times} />
+    : <SeriesWatch uuid={it.uuid} title={it.title} passes={it.times} />;
+}
+
+/** Signet « À regarder plus tard » de la vue liste (pour revoir le titre). */
+function Pin({ it, inline }: { it: Item; inline?: boolean }) {
+  if (it.tmdbId == null) return null;
+  return <WatchlistPin className={inline ? "inline" : ""} target={{
+    media: it.kind === "series" ? "tv" : "movie", tmdb_id: it.tmdbId,
+    title: it.title, poster_path: it.poster, year: it.kind === "movie" ? it.year : null }} />;
 }
 
 function itemLink(it: Item): string | null {
@@ -144,71 +160,15 @@ function itemLink(it: Item): string | null {
 /** Titre affiché : les films portent leur année. */
 const itemTitle = (it: Item) => it.title + (it.kind === "movie" && it.year ? ` (${it.year})` : "");
 
-/** Mutation optimiste sur le compteur d'un film de la liste (voir useOptimisticWatch). */
-function useMovieWatch(uuid: string, calc: (n: number) => number, mutationFn: () => Promise<unknown>) {
-  return useOptimisticWatch<MovieItem[]>({
-    mutationFn, queryKey: ["movies"],
-    // un film sans visionnage quitte la liste des films vus
-    update: (list) => list
-      .map((m) => (m.uuid === uuid ? { ...m, watched_count: Math.max(0, calc(m.watched_count)) } : m))
-      .filter((m) => m.watched_count > 0),
-    echec: "Échec — visionnage non enregistré",
-  });
-}
-
-/** Bouton rond de visionnage d'un film (même composant/menu que les séries). */
-function MovieWatch({ uuid, count }: { uuid: string; count: number }) {
-  const add = useMovieWatch(uuid, (n) => n + 1, () => api.watchMovie(uuid));
-  const removeOne = useMovieWatch(uuid, (n) => n - 1, () => api.removeMovieWatch(uuid));
-  const removeAll = useMovieWatch(uuid, () => 0, () => api.unwatchMovie(uuid));
+/** Affiche d'un titre vu (grille et bandeau « Tes plus revus ») : l'affiche commune,
+ *  avec son compteur cliquable et son signet. */
+function VusPoster({ it }: { it: Item }) {
   return (
-    <WatchControl
-      count={count}
-      kind="movie"
-      onComplete={() => add.mutate()}
-      onRewatch={() => add.mutate()}
-      onRemoveOne={() => removeOne.mutate()}
-      onRemoveAll={() => removeAll.mutate()}
+    <PosterCard
+      item={{ media: it.kind === "series" ? "tv" : "movie", tmdbId: it.tmdbId, uuid: it.uuid,
+        title: it.title, posterPath: it.poster, year: it.year }}
+      to={itemLink(it)} views={it.times} watchable bookmark
     />
-  );
-}
-
-function Badge({ times }: { times: number }) {
-  return times >= 2 ? <span className="badge-rewatch">vu ×{times}</span> : null;
-}
-
-/** Vignette du bandeau « Tes plus revus » : affiche et nombre de visionnages. */
-function PodiumCard({ it }: { it: Item }) {
-  return (
-    <MaybeLink to={itemLink(it)} className="podium-card">
-      <Poster url={posterUrl(it.poster)} className="podium-poster" />
-      <span className="podium-count">vu ×{it.times}</span>
-      <span className="podium-title">{it.title}</span>
-    </MaybeLink>
-  );
-}
-
-function VusCard({ it }: { it: Item }) {
-  const link = itemLink(it);
-  const poster = <Poster url={posterUrl(it.poster)} className="poster" alt={it.title} emptyAs="div" />;
-  return (
-    <div className="card">
-      <div className="poster-wrap">
-        {link ? <Link to={link}>{poster}</Link> : poster}
-        {it.kind === "movie" && (
-          <div className="poster-badge">
-            <MovieWatch uuid={it.uuid} count={it.times} />
-          </div>
-        )}
-      </div>
-      <MaybeLink to={link} className="title" as="span">{itemTitle(it)}</MaybeLink>
-      {it.kind === "series" && (
-        <span className="sub">
-          <Badge times={it.times} />
-          {it.year ? <span className="muted"> · {it.year}</span> : null}
-        </span>
-      )}
-    </div>
   );
 }
 
@@ -219,8 +179,9 @@ function VusRow({ it }: { it: Item }) {
         <Poster url={posterUrl(it.poster)} className="thumb" empty="ph" />
         <span className="row-title">{itemTitle(it)}</span>
       </MaybeLink>
-      {it.kind === "series" ? <Badge times={it.times} /> : <MovieWatch uuid={it.uuid} count={it.times} />}
+      <Counter it={it} />
       <span className="row-date">{monthYear(it.date)}</span>
+      <Pin it={it} inline />
     </div>
   );
 }

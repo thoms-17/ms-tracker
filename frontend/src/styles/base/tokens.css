@@ -1,5 +1,10 @@
 /* Variables : couleurs, matériau « liquid glass », courbes d'animation. */
 :root {
+  /* Largeur d'une affiche dans les rangées et grilles de titres (Découvrir, pages
+     série/film, « Vus ») : la même partout. 104px sur mobile (mobile.css) : 3 par ligne. */
+  --poster-w: 150px;
+  /* Boutons ronds posés sur une affiche (compteur, ×, signet) : une seule taille */
+  --poster-btn: 30px;
   --bg: #0d0d0d;
   --surface: #1a1a19;
   --border: #2c2c2a;

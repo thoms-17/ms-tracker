@@ -32,10 +32,3 @@
 }
 .tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 16px;
-}
-/* Films : cartes plus grandes (titres longs sans décalage) */
-.grid.movies { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 18px; }

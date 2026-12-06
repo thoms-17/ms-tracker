@@ -128,7 +128,7 @@ def series_summaries(user_id: int, uuid: str | None = None) -> list[SeriesSummar
                 ne = _next_episode(e)
         active = last_activity is not None and last_activity >= recent_since
         out.append(SeriesSummary(
-            uuid=s["series_uuid"], title=s["title"], poster_path=_s(s["poster_path"]),
+            uuid=s["series_uuid"], title=s["title"], tmdb_id=s["tmdb_id"], poster_path=_s(s["poster_path"]),
             status=_s(s["status"]), n_watched=n_watched, n_episodes=len(reg),
             completion=n_watched / len(reg),
             total_rewatch=sum(max(e["watched_count"] - 1, 0) for e in eps),

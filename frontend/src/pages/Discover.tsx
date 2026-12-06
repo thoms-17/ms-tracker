@@ -43,8 +43,8 @@ export default function Discover() {
 
   const open = (it: { media_type: string; tmdb_id: number }) => nav(`/tmdb/${it.media_type}/${it.tmdb_id}`);
 
-  const pourToi = (items: Recommendation[]) => items.map((r) => ({ ...r, key: cle(r) }));
-  const enVogue = (items: TrendingItem[]) => items.map((t) => ({ ...t, key: cle(t) }));
+  const pourToi = (items: Recommendation[]) => items.map((r) => ({ ...r, key: cle(r), media: r.media_type }));
+  const enVogue = (items: TrendingItem[]) => items.map((t) => ({ ...t, key: cle(t), media: t.media_type }));
   const vide = recos.data && recos.data.tv.length + recos.data.movie.length === 0;
 
   return (
@@ -60,16 +60,16 @@ export default function Discover() {
       {recos.data && (
         <>
           <TitleRow title="Séries pour toi" items={pourToi(recos.data.tv)} onPick={open}
-            onDismiss={(r) => dismiss.mutate(r)} />
+            onDismiss={(r) => dismiss.mutate(r)} actions />
           <TitleRow title="Films pour toi" items={pourToi(recos.data.movie)} onPick={open}
-            onDismiss={(r) => dismiss.mutate(r)} />
+            onDismiss={(r) => dismiss.mutate(r)} actions />
         </>
       )}
 
       {trending.data && (
         <>
-          <TitleRow title="Séries en vogue" items={enVogue(trending.data.tv)} onPick={open} />
-          <TitleRow title="Films en vogue" items={enVogue(trending.data.movie)} onPick={open} />
+          <TitleRow title="Séries en vogue" items={enVogue(trending.data.tv)} onPick={open} actions />
+          <TitleRow title="Films en vogue" items={enVogue(trending.data.movie)} onPick={open} actions />
         </>
       )}
     </div>

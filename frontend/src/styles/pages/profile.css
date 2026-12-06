@@ -36,3 +36,8 @@
 .modal-form .modal-title { margin: 0; }
 .modal-form > p.muted { margin: 0; font-size: 14px; }
 .modal-form .modal-actions { margin-top: 6px; }
+
+/* Page « Watchlist » */
+.watchlist-page h2 { margin: 6px 0 6px; }
+.watchlist-hint { margin: 0 0 14px; font-size: 14px; line-height: 1.5; max-width: 640px; }
+.watchlist-tabs { margin-bottom: 18px; }

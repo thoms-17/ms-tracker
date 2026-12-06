@@ -1,5 +1,7 @@
 /* Mobile (≤ 640px) : adaptations de tous les écrans, et barre de navigation du bas. */
 @media (max-width: 640px) {
+  :root { --poster-w: 104px; }
+
   /* La barre de navigation flotte par-dessus le contenu : sans cette réserve, un
      défilement automatique peut poser un épisode dessous — il reçoit alors le tap
      à la place du bouton visé. */
@@ -41,10 +43,6 @@
   /* En-tête étroit (texte à côté de l'affiche) : bouton principal sur une ligne */
   .main-action { font-size: 14px; padding: 8px 12px; gap: 7px; }
 
-  /* Grille d'affiches : plus de cartes par ligne sur petit écran */
-  .grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; }
-  .grid.movies { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; }
-  .card .title { font-size: 13px; }
 
   /* Les onglets du haut sont remplacés par la barre du bas sur mobile */
   .tabs { display: none; }

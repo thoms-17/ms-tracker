@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { api, posterUrl } from "../api";
 import { useEscape } from "../hooks";
 import type { SearchItem } from "../types";
+import { MovieCounter } from "./MovieWatch";
+import { WatchlistPin } from "./WatchlistButton";
 
 /**
  * Champ de recherche TMDB et sa liste de résultats.
@@ -26,7 +28,10 @@ export default function SearchBar({ inline = false }: { inline?: boolean }) {
   // Ferme la liste sur clic extérieur ou touche Échap.
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
-      if (!boxRef.current?.contains(e.target as Node)) setOpen(false);
+      const t = e.target as HTMLElement;
+      // le menu d'un compteur (Revu / Enlever…) s'ouvre hors de la liste, par-dessus la page
+      if (t.closest?.(".menu-layer")) return;
+      if (!boxRef.current?.contains(t)) setOpen(false);
     };
     document.addEventListener("mousedown", onDown);
     return () => document.removeEventListener("mousedown", onDown);
@@ -67,7 +72,14 @@ export default function SearchBar({ inline = false }: { inline?: boolean }) {
                   {url ? <img src={url} alt="" /> : <span className="thumb ph" />}
                   <span className="res-title">{r.title} <span className="muted">({r.year ?? "?"})</span></span>
                   {r.tracked_uuid && <span className="tag">déjà suivie</span>}
-                  {r.watched_count ? <span className="tag">déjà vu ×{r.watched_count}</span> : null}
+                  {/* film : le compteur commun (« + » s'il n'est pas vu), sans ouvrir la fiche */}
+                  {r.media_type === "movie" && (
+                    <span className="res-counter" onClick={(e) => e.stopPropagation()}>
+                      <MovieCounter tmdbId={r.tmdb_id} fallback={{ views: r.watched_count ?? 0 }} />
+                    </span>
+                  )}
+                  <WatchlistPin className="inline" target={{ media: r.media_type, tmdb_id: r.tmdb_id,
+                    title: r.title, poster_path: r.poster_path, year: r.year }} />
                 </div>
               );
             })}

@@ -7,7 +7,7 @@ import type { QueryClient, QueryKey } from "@tanstack/react-query";
  */
 const WATCH_DERIVED = new Set([
   "series", "movies", "watchTime", "stats", "history", "upcoming", "recommendations",
-  "search", "tvPreview", "moviePreview", "profile",
+  "search", "tvPreview", "moviePreview", "profile", "watchlist",
 ]);
 
 /**

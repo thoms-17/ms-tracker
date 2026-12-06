@@ -2,6 +2,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api, posterUrl } from "../api";
 import HeaderActions, { ConfirmIconAction, IconAction, MainAction } from "../components/HeaderActions";
+import WatchlistButton from "../components/WatchlistButton";
 import MediaHeader from "../components/MediaHeader";
 import { IconMinus, IconRepeat, IconTrash } from "../components/action-icons";
 import Spinner from "../components/Spinner";
@@ -59,8 +60,9 @@ export default function MoviePreview() {
   const ouvrir = (f: MovieLink) => nav(`/tmdb/movie/${f.tmdb_id}`);
   const rangee = (films: MovieLink[], courant?: number) =>
     films.map((f) => ({
-      ...f, key: String(f.tmdb_id),
-      badge: f.tmdb_id === courant ? "ce film" : f.watched_count ? `vu ×${f.watched_count}` : undefined,
+      ...f, key: String(f.tmdb_id), media: "movie" as const,
+      // le film affiché : sa carte ne s'ouvre pas (on y est déjà)
+      current: f.tmdb_id === courant, views: f.watched_count,
     }));
 
   return (
@@ -91,6 +93,7 @@ export default function MoviePreview() {
                 question="Marquer comme non vu ?"
                 text={<>{m.watched_count > 1 ? `Tes ${m.watched_count} visionnages` : "Ton visionnage"} de {m.title} {m.watched_count > 1 ? "seront effacés" : "sera effacé"}.</>} />
             )}
+            <WatchlistButton target={{ media: "movie", tmdb_id: id, title: m.title, poster_path: m.poster_path, year: m.year }} />
             <TrailerLink youtubeKey={m.trailer_key} />
           </HeaderActions>
           <WatchProviders media="movie" tmdbId={id} />
@@ -101,10 +104,10 @@ export default function MoviePreview() {
 
       {m.collection && (
         <TitleRow title={m.collection.name ?? "La saga"} items={rangee(m.collection.parts, m.tmdb_id)}
-          onPick={(f) => f.tmdb_id !== m.tmdb_id && ouvrir(f)} />
+          onPick={ouvrir} actions />
       )}
 
-      <TitleRow title="Films similaires" items={rangee(m.similar)} onPick={ouvrir} />
+      <TitleRow title="Films similaires" items={rangee(m.similar)} onPick={ouvrir} actions />
     </div>
   );
 }

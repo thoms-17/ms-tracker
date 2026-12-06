@@ -8,6 +8,7 @@ import BackLink from "../components/BackLink";
 import Spinner from "../components/Spinner";
 import { tabHref } from "../tabs";
 import { signalerEchec } from "../toast";
+import { useWatchlist } from "../watchlist";
 
 const nombre = (n: number) => n.toLocaleString("fr-FR");
 
@@ -17,12 +18,13 @@ const moisAnnee = (iso: string) =>
 
 /**
  * Page « Mon profil » : qui je suis, ce que contient ma bibliothèque, les réglages
- * du compte (pseudo, mot de passe) et l'export des données. Accueillera
- * ensuite la liste « À regarder plus tard » et la suppression du compte.
+ * du compte (pseudo, mot de passe) et l'export des données, avec des liens vers les
+ * amis, la watchlist et les stats. Accueillera ensuite la suppression du compte.
  */
 export default function Profile() {
   const profile = useQuery({ queryKey: ["profile"], queryFn: api.profile });
   const watchTime = useQuery({ queryKey: ["watchTime"], queryFn: api.watchTime });
+  const watchlist = useWatchlist().data;
   const [editing, setEditing] = useState<"username" | "password" | null>(null);
   const exporter = useMutation({
     mutationFn: api.exportData,
@@ -102,6 +104,10 @@ export default function Profile() {
         <Link to="/amis" className="profile-link">
           <span>Amis</span>
           <span className="muted">{p.friends_count > 0 ? nombre(p.friends_count) : "Ajouter"} ›</span>
+        </Link>
+        <Link to="/watchlist" className="profile-link">
+          <span>Watchlist</span>
+          <span className="muted">{watchlist?.length ? nombre(watchlist.length) : ""} ›</span>
         </Link>
         <Link to={tabHref("stats")} className="profile-link">
           <span>Mes statistiques</span>

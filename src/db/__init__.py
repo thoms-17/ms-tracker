@@ -18,6 +18,7 @@ from .auth import (RegistrationError, change_password, change_username,
                    set_password, user_id_for_session, verify_credentials,
                    verify_email_token)
 from .export import export_user_data
+from .watchlist import add_to_watchlist, remove_from_watchlist, watchlist_items
 from .connection import DB_PATH, NotOwned, connect, fmt, now
 from .mutations import (add_episode_watch, add_movie_watch, catch_up_episode,
                         dismiss_rewatch, mark_season, mark_series,

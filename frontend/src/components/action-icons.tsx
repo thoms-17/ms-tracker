@@ -39,3 +39,10 @@ export const IconUserPlus = ({ size = 18 }: P) => svg(size, <>
   <circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5" />
   <path d="M19 8v6M16 11h6" />
 </>);
+/** Signet « À regarder plus tard » : vide, ou plein une fois le titre dans la liste. */
+export const IconBookmark = ({ size = 20, filled = false }: P & { filled?: boolean }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"}
+    stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.5L5.5 21V4.5a1 1 0 0 1 1-1z" />
+  </svg>
+);

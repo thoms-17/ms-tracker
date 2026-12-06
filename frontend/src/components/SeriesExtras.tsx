@@ -50,8 +50,8 @@ export function SeriesBottom({ page }: { page: TvPage | undefined }) {
   return (
     <>
       <CastRow cast={page.cast} />
-      <TitleRow title="Séries similaires" items={page.similar.map((s) => ({ ...s, key: String(s.tmdb_id) }))}
-        onPick={(s) => nav(`/tmdb/tv/${s.tmdb_id}`)} />
+      <TitleRow title="Séries similaires" items={page.similar.map((s) => ({ ...s, key: String(s.tmdb_id), media: "tv" as const }))}
+        onPick={(s) => nav(`/tmdb/tv/${s.tmdb_id}`)} actions />
     </>
   );
 }

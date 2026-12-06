@@ -162,6 +162,28 @@ CREATE TABLE IF NOT EXISTS watch_group_members (
     FOREIGN KEY(group_id) REFERENCES watch_groups(id) ON DELETE CASCADE,
     FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+-- « À regarder plus tard » : titres TMDB à (re)voir. Un titre en sort dès qu'on en
+-- regarde quelque chose (trigger ci-dessous).
+CREATE TABLE IF NOT EXISTS watchlist (
+    user_id     INTEGER NOT NULL,
+    media       TEXT NOT NULL,             -- 'tv' | 'movie'
+    tmdb_id     INTEGER NOT NULL,
+    title       TEXT,
+    year        INTEGER,
+    poster_path TEXT,
+    added_at    TEXT,
+    PRIMARY KEY (user_id, media, tmdb_id),
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+-- Tout visionnage (cocher, saison entière, revisionnage, recopie d'un membre du groupe…)
+-- retire le titre de « À regarder plus tard » : un seul endroit pour tous ces chemins.
+CREATE TRIGGER IF NOT EXISTS watchlist_drop_on_watch AFTER INSERT ON watches BEGIN
+    DELETE FROM watchlist WHERE media = 'movie' AND (user_id, tmdb_id) IN
+        (SELECT user_id, tmdb_id FROM movies WHERE uuid = NEW.movie_uuid);
+    DELETE FROM watchlist WHERE media = 'tv' AND (user_id, tmdb_id) IN
+        (SELECT s.user_id, s.tmdb_id FROM episodes e JOIN series s ON s.series_uuid = e.series_uuid
+         WHERE e.id = NEW.episode_id);
+END;
 CREATE INDEX IF NOT EXISTS idx_group_tmdb ON watch_groups(tmdb_id);
 CREATE INDEX IF NOT EXISTS idx_group_member_user ON watch_group_members(user_id);
 CREATE INDEX IF NOT EXISTS idx_friend_addressee ON friendships(addressee_id);

@@ -1,13 +1,12 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, posterUrl } from "../api";
+import { api } from "../api";
 import { episodeCode } from "../format";
 import { refreshAfterWatch } from "../refresh";
 import { useOptimisticWatch } from "../watch";
 import type { SeriesSummary } from "../types";
 import ConfirmModal from "./ConfirmModal";
-import Poster from "./Poster";
+import PosterCard from "./PosterCard";
 
 /** La série après un épisode de plus : du passage en cours (revisionnage) ou de la série. */
 function avancer(s: SeriesSummary, revisionnage: boolean): SeriesSummary {
@@ -21,14 +20,15 @@ function avancer(s: SeriesSummary, revisionnage: boolean): SeriesSummary {
 }
 
 /**
- * Carte d'une série dans « En cours » : affiche, progression, badges (nouvel
- * épisode, revisionnage) et bouton « Voir » vers l'épisode suivant.
+ * Carte d'une série dans « En cours » : l'affiche commune (PosterCard) avec ses
+ * pastilles (nouvel épisode, revisionnage, groupe), la progression et le bouton
+ * « Voir » vers l'épisode suivant. Ni compteur ni signet : la série est en cours
+ * (PosterCard les masque d'elle-même).
  */
 export default function SeriesCard({ s, showNext, onComplete }: {
   s: SeriesSummary; showNext?: boolean; onComplete?: () => void;
 }) {
   const qc = useQueryClient();
-  const url = posterUrl(s.poster_path);
   // Dans « En cours », un revisionnage affiche la progression de CE passage.
   const rw = showNext ? s.rewatch : null;
   // ?? [] : une liste gardée en cache sur l'appareil avant cette version n'a pas le champ
@@ -58,21 +58,26 @@ export default function SeriesCard({ s, showNext, onComplete }: {
     onSuccess: () => refreshAfterWatch(qc),
   });
   return (
-    <div className="card">
-      <div className="poster-wrap">
-        <Link to={`/series/${s.uuid}`}>
-          <Poster url={url} className="poster" alt={s.title} emptyAs="div" />
+    <>
+      <PosterCard
+        item={{ media: "tv", tmdbId: s.tmdb_id, uuid: s.uuid, title: s.title, posterPath: s.poster_path }}
+        to={`/series/${s.uuid}`} watchable bookmark
+        overlay={<>
           {showNext && s.new_episode && <span className="new-badge">Nouvel épisode</span>}
           {rw && <span className="new-badge rewatch-badge">Revisionnage · {rw.pass_number}e</span>}
           {avec.length > 0 && <span className="new-badge shared-badge">Avec {avec.join(", ")}</span>}
-        </Link>
-        {rw && (
-          <button type="button" className="dismiss-btn" aria-label="Retirer d'En cours"
-            title="Retirer d'En cours" onClick={() => setAskDismiss(true)}>
-            ×
+        </>}
+        onDismiss={rw ? () => setAskDismiss(true) : undefined} dismissLabel="Retirer d'En cours"
+        beforeTitle={<div className="bar"><span style={{ width: `${total > 0 ? Math.min((vus / total) * 100, 100) : 0}%` }} /></div>}
+        sub={`${vus}/${total}`}
+        footer={showNext && s.next_episode && (
+          <button className="btn" disabled={next.isPending} onClick={() => next.mutate({
+            episodeId: s.next_episode?.episode_id, rewatchPass: rw?.pass_number,
+          })}>
+            Voir {episodeCode(s.next_episode.season, s.next_episode.number)}
           </button>
         )}
-      </div>
+      />
       {askDismiss && rw && (
         <ConfirmModal title={<>Retirer {s.title} d'« En cours » ?</>} action="Retirer"
           onConfirm={() => dismiss.mutate()} onClose={() => setAskDismiss(false)}>
@@ -80,16 +85,6 @@ export default function SeriesCard({ s, showNext, onComplete }: {
           Tes visionnages restent enregistrés et la série reste dans « Vus ».
         </ConfirmModal>
       )}
-      <div className="bar"><span style={{ width: `${total > 0 ? Math.min((vus / total) * 100, 100) : 0}%` }} /></div>
-      <span className="sub">{vus}/{total}</span>
-      <Link to={`/series/${s.uuid}`} className="title">{s.title}</Link>
-      {showNext && s.next_episode && (
-        <button className="btn" disabled={next.isPending} onClick={() => next.mutate({
-          episodeId: s.next_episode?.episode_id, rewatchPass: rw?.pass_number,
-        })}>
-          Voir {episodeCode(s.next_episode.season, s.next_episode.number)}
-        </button>
-      )}
-    </div>
+    </>
   );
 }

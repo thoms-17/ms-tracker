@@ -14,6 +14,7 @@ import { SeriesBottom, SeriesFacts, useTvPage } from "../components/SeriesExtras
 import HeaderActions from "../components/HeaderActions";
 import MediaHeader from "../components/MediaHeader";
 import ShareButton from "../components/ShareButton";
+import WatchlistButton from "../components/WatchlistButton";
 import Spinner from "../components/Spinner";
 import { Synopsis, TrailerLink } from "../components/TmdbExtras";
 import WatchControl from "../components/WatchControl";
@@ -130,6 +131,8 @@ export default function SeriesPreview() {
         actions={<>
           <HeaderActions>
             <MarkAllButton title={p.title ?? "cette série"} pending={track.isPending} onConfirm={() => track.mutate("all")} />
+            <WatchlistButton target={{ media: "tv", tmdb_id: id, title: p.title, poster_path: p.poster_path,
+              year: page.data?.first_year ?? null }} />
             <ShareButton tmdbId={id} />
             <TrailerLink youtubeKey={page.data?.trailer_key ?? null} />
           </HeaderActions>

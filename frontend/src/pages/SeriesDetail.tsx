@@ -9,6 +9,7 @@ import CatchUpModal from "../components/CatchUpModal";
 import { SeriesBottom, SeriesFacts, useTvPage } from "../components/SeriesExtras";
 import MediaHeader from "../components/MediaHeader";
 import ShareButton from "../components/ShareButton";
+import WatchlistButton from "../components/WatchlistButton";
 import Spinner from "../components/Spinner";
 import { Synopsis, TrailerLink } from "../components/TmdbExtras";
 import { episodesAvant } from "../episodes";
@@ -141,6 +142,8 @@ export default function SeriesDetail() {
         </>}
         actions={<>
           <SeriesWatchActions s={s} onDone={refresh} onAllWatched={celebrate}>
+            {s.tmdb_id && <WatchlistButton target={{ media: "tv", tmdb_id: s.tmdb_id, title: s.title,
+              poster_path: s.poster_path, year: page.data?.first_year ?? null }} />}
             {s.tmdb_id && <ShareButton tmdbId={s.tmdb_id} />}
             <TrailerLink youtubeKey={page.data?.trailer_key ?? null} />
           </SeriesWatchActions>

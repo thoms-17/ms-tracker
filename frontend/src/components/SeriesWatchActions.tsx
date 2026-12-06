@@ -6,6 +6,7 @@ import type { SeriesDetail } from "../types";
 import { IconMinus, IconRepeat, IconTrash } from "./action-icons";
 import HeaderActions, { ConfirmIconAction } from "./HeaderActions";
 import MarkAllButton from "./MarkAllButton";
+import { RewatchSeriesText } from "./SeriesWatch";
 
 type Result = UnwatchResult | { added: number; untracked: boolean };
 
@@ -44,9 +45,7 @@ export default function SeriesWatchActions({ s, onDone, onAllWatched, children }
         <ConfirmIconAction icon={<IconRepeat />} label="Revoir" title="Revoir toute la série"
           disabled={busy} onConfirm={run((uuid) => api.rewatchSeries(uuid, s.passes))}
           question="Revoir toute la série ?" action="Revoir la série"
-          text={<>Un visionnage de plus sera ajouté à chaque épisode déjà sorti de {s.title} (hors
-            spéciaux) : la série sera vue {s.passes + 1} fois. Pour un revisionnage en cours, coche
-            plutôt les épisodes au fur et à mesure.</>} />
+          text={<RewatchSeriesText title={s.title} passes={s.passes} />} />
       )}
       {s.passes > 1 && (
         <ConfirmIconAction icon={<IconMinus />} label="Enlever 1" title="Enlever un visionnage de toute la série"

@@ -61,14 +61,14 @@ export default function Suivi() {
           {recent.length === 0 ? (
             <p className="muted">Aucune série regardée ces deux dernières semaines.</p>
           ) : (
-            <div className="grid">
+            <div className="poster-grid">
               {recent.map((s) => <SeriesCard key={s.uuid} s={s} showNext onComplete={celebrate} />)}
             </div>
           )}
           {stale.length > 0 && (
             <details className="section-fold" open>
               <summary className="section-title">Pas regardées depuis un moment ({stale.length})</summary>
-              <div className="grid">
+              <div className="poster-grid">
                 {stale.map((s) => <SeriesCard key={s.uuid} s={s} showNext onComplete={celebrate} />)}
               </div>
             </details>
