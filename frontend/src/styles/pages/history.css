@@ -4,7 +4,7 @@
   display: flex; align-items: center; gap: 12px; padding: 9px 4px;
   border-bottom: 1px solid var(--border); color: inherit;
 }
-a.histo-ligne:hover { background: rgba(255, 255, 255, 0.04); }
+a.histo-ligne:hover { background: rgb(var(--fg-rgb) / 0.04); }
 .histo-poster {
   width: 38px; aspect-ratio: 2 / 3; object-fit: cover; flex-shrink: 0;
   border-radius: 4px; background: var(--glass); border: 1px solid var(--glass-brd);

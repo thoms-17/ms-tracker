@@ -5,6 +5,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import { persister, CACHE_MAX_AGE } from "./persist";
+import { initTheme } from "./theme";
 import "./index.css";
 
 /**
@@ -13,6 +14,8 @@ import "./index.css";
  * arrière-plan. Sans ça, l'écran reste vide le temps que le serveur réponde —
  * jusqu'à plusieurs secondes quand l'hébergement mutualisé sort de veille.
  */
+initTheme();
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

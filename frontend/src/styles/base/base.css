@@ -16,11 +16,7 @@ body {
   overflow-x: hidden; /* garde-fou : jamais de scroll horizontal sur mobile */
   min-height: 100vh;
   /* Halos colorés fixes : c'est ce que le verre dépoli floute par-dessus. */
-  background:
-    radial-gradient(58% 48% at 12% -5%, rgba(57, 135, 229, 0.28), transparent 60%),
-    radial-gradient(50% 45% at 105% 12%, rgba(27, 175, 122, 0.18), transparent 60%),
-    radial-gradient(55% 55% at 50% 108%, rgba(126, 84, 214, 0.18), transparent 62%),
-    #08080b;
+  background: var(--page-bg);
   background-attachment: fixed;
 }
 

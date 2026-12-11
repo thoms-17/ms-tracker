@@ -16,6 +16,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.18.0",
+    date: "2026-12-11",
+    items: [
+      { kind: "new", text: "Thème clair : passez du sombre au clair avec l'interrupteur de « Mon profil ». Au premier lancement, l'application prend le thème de votre téléphone." },
+      { kind: "improve", text: "Groupes de visionnage : si un membre revoit une série qu'il a déjà finie, vous pouvez rattraper seulement là où il en est dans ce nouveau visionnage, plutôt que toute la série." },
+    ],
+  },
+  {
     version: "1.17.0",
     date: "2026-12-06",
     items: [

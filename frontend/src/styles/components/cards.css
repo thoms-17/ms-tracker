@@ -11,9 +11,9 @@
   flex-shrink: 0;
   width: var(--poster-btn); height: var(--poster-btn); border-radius: 50%; padding: 0;
   display: grid; place-items: center; color: #fff; cursor: pointer;
-  background: rgba(10, 12, 16, 0.6); border: 1px solid var(--glass-brd);
+  background: rgba(10, 12, 16, 0.6); border: 1px solid var(--on-media-brd);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
 }
 .dismiss-btn { font-size: 18px; line-height: 1; }
 .watchlist-pin:hover { border-color: rgba(255, 255, 255, 0.4); }
-.watchlist-pin.on { background: rgba(57, 135, 229, 0.9); border-color: rgba(57, 135, 229, 0.9); }
+.watchlist-pin.on { background: rgb(var(--accent-rgb) / 0.9); border-color: rgb(var(--accent-rgb) / 0.9); }

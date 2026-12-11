@@ -45,7 +45,7 @@
 /* Classement de titres : affiche · titre + barre · valeur */
 .rank { display: flex; flex-direction: column; max-width: 640px; }
 .rank-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); color: inherit; }
-a.rank-row:hover { background: rgba(255, 255, 255, 0.04); }
+a.rank-row:hover { background: rgb(var(--fg-rgb) / 0.04); }
 .rank-poster {
   width: 34px; aspect-ratio: 2 / 3; object-fit: cover; flex-shrink: 0;
   border-radius: 4px; background: var(--glass); border: 1px solid var(--glass-brd);

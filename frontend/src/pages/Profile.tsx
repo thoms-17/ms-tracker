@@ -3,10 +3,13 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
 import { DeleteAccountModal, PasswordModal, UsernameModal, useExportData } from "../components/AccountModals";
+import { IconBulb, IconMoon } from "../components/action-icons";
 import Avatar from "../components/Avatar";
 import BackLink from "../components/BackLink";
 import Spinner from "../components/Spinner";
+import Switch from "../components/Switch";
 import { tabHref } from "../tabs";
+import { useTheme } from "../theme";
 import { useWatchlist } from "../watchlist";
 
 const nombre = (n: number) => n.toLocaleString("fr-FR");
@@ -17,7 +20,7 @@ const moisAnnee = (iso: string) =>
 
 /**
  * Page « Mon profil » : qui je suis, ce que contient ma bibliothèque, les réglages
- * du compte (pseudo, mot de passe) et l'export des données, avec des liens vers les
+ * du compte (pseudo, mot de passe), l'apparence (thème clair / sombre ; au départ, celui de l'appareil) et l'export des données, avec des liens vers les
  * amis, la watchlist et les stats ; tout en bas, la suppression du compte.
  */
 export default function Profile() {
@@ -26,6 +29,7 @@ export default function Profile() {
   const watchlist = useWatchlist().data;
   const [editing, setEditing] = useState<"username" | "password" | "delete" | null>(null);
   const exporter = useExportData();
+  const { theme, setTheme } = useTheme();
 
   if (profile.isLoading) return <Spinner />;
   const p = profile.data;
@@ -79,6 +83,18 @@ export default function Profile() {
             <span>Mot de passe</span>
             <span className="muted">Modifier ›</span>
           </button>
+        </div>
+      </section>
+
+      <section>
+        <h3 className="section-title">Apparence</h3>
+        <div className="profile-links">
+          <div className="profile-link profile-setting">
+            <span>{theme === "light" ? "Thème clair" : "Thème sombre"}</span>
+            <Switch tone="theme" label={theme === "light" ? "Passer en sombre" : "Passer en clair"}
+              checked={theme === "light"} onChange={(on) => setTheme(on ? "light" : "dark")}
+              icon={theme === "light" ? <IconBulb size={15} /> : <IconMoon size={14} />} />
+          </div>
         </div>
       </section>
 

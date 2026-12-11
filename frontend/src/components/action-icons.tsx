@@ -55,3 +55,11 @@ export const IconEyeOff = ({ size = 20 }: P) => svg(size, <>
   <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
   <path d="M3 3l18 18" />
 </>);
+/** Thème sombre : croissant de lune */
+export const IconMoon = ({ size = 18 }: P) => svg(size, <path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.6 6.6 0 0 0 9.7 9.7z" />);
+/** Thème clair : ampoule allumée (rayons autour) */
+export const IconBulb = ({ size = 18 }: P) => svg(size, <>
+  <path d="M9.5 17.5h5M10.5 20.5h3" />
+  <path d="M14.5 15c.1-.8.6-1.4 1.2-2a4.5 4.5 0 1 0-7.4 0c.6.6 1.1 1.2 1.2 2" />
+  <path d="M12 1.5V3M3 9.5h1.5M19.5 9.5H21M5.6 3.6l1 1M18.4 3.6l-1 1" />
+</>);

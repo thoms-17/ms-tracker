@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#0d0d0d" />
+    <meta name="theme-color" content="#08080b" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!-- iOS : lancement plein écran depuis l'écran d'accueil -->
@@ -14,6 +14,17 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="MS Tracker" />
     <title>MS Tracker</title>
+    <!-- Thème clair / sombre appliqué avant tout affichage (pas de flash) ; même logique que src/theme.ts -->
+    <script>
+      try {
+        var t = localStorage.getItem("ms-theme");
+        if (t === "light" || (t !== "dark" && matchMedia("(prefers-color-scheme: light)").matches)) {
+          document.documentElement.dataset.theme = "light";
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#eef0f4");
+          document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute("content", "default");
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -8,12 +8,12 @@
   border-radius: 999px; padding: 5px 12px 5px 5px;
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
 }
-.usermenu-btn:hover { border-color: rgba(255, 255, 255, 0.3); }
+.usermenu-btn:hover { border-color: rgb(var(--fg-rgb) / 0.3); }
 .avatar {
   width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
   font-size: 13px; font-weight: 700; color: #fff;
-  background: linear-gradient(160deg, rgba(57, 135, 229, 0.95), rgba(57, 135, 229, 0.6));
+  background: linear-gradient(160deg, rgb(var(--accent-rgb) / 0.95), rgb(var(--accent-rgb) / 0.6));
 }
 .usermenu-name { font-size: 14px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .usermenu-pop {
@@ -23,7 +23,7 @@
   padding: 6px; display: flex; flex-direction: column; gap: 2px;
   /* Quasi opaque, contrairement aux autres panneaux : les tuiles de stats
      placées dessous transparaissaient et gênaient la lecture. */
-  background: rgba(20, 22, 27, 0.985);
+  background: var(--menu-bg);
   border: 1px solid var(--glass-brd); border-radius: 16px;
   backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
@@ -41,15 +41,15 @@
   font-size: 11px; color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.version-warn { color: #ffb454; }
+.version-warn { color: var(--warn); }
 
 /* Demandes d'ami / invitations en attente : point sur l'avatar, compteur dans le menu */
 .usermenu-btn { position: relative; }
 .notif-dot {
   position: absolute; top: 3px; left: 25px; width: 10px; height: 10px; border-radius: 50%;
-  background: #ff6b6b; border: 2px solid rgba(20, 22, 27, 0.95);
+  background: var(--danger); border: 2px solid var(--ring);
 }
 .notif-count {
   display: inline-block; margin-left: 8px; min-width: 20px; padding: 1px 6px; border-radius: 999px;
-  background: #ff6b6b; color: #fff; font-size: 12px; font-weight: 700; text-align: center;
+  background: var(--danger); color: #fff; font-size: 12px; font-weight: 700; text-align: center;
 }

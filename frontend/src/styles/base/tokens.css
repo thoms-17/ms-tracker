@@ -1,4 +1,9 @@
-/* Variables : couleurs, matériau « liquid glass », courbes d'animation. */
+/* Variables : couleurs, matériau « liquid glass », courbes d'animation.
+
+   Thème : sombre par défaut ; le thème clair (`:root[data-theme="light"]`, posé par
+   theme.ts et le script de index.html) ne redéfinit que les couleurs. Les voiles,
+   séparateurs et survols s'écrivent `rgb(var(--fg-rgb) / 0.06)` : blancs en sombre,
+   foncés en clair. Ce qui est posé sur une affiche reste sombre dans les deux thèmes. */
 :root {
   /* Largeur d'une affiche dans les rangées et grilles de titres (Découvrir, pages
      série/film, « Vus ») : la même partout. 104px sur mobile (mobile.css) : 3 par ligne. */
@@ -14,6 +19,27 @@
   --good: #1baf7a;
   --shared: rgba(214, 120, 46, 0.92); /* tag « Avec … » des séries regardées à plusieurs */
   --done: #7c5cd6; /* série vue en entier et terminée pour de bon */
+  --fg-rgb: 255 255 255;     /* teinte des voiles, séparateurs et survols */
+  --accent-rgb: 57 135 229;  /* = --accent, pour ses variantes transparentes */
+  --good-rgb: 27 175 122;    /* = --good */
+  --danger: #ff6b6b;
+  --danger-rgb: 255 107 107;
+  --warn: #ffb454;
+  --star: #f5c451;           /* note TMDB */
+  --kind-new: #7cc4ff;       /* étiquettes des nouveautés */
+  --kind-improve: #b892ff;
+  --kind-fix: #7ee2a8;
+  --error-bg: rgba(42, 24, 26, 0.96);  /* message d'échec */
+  --error-text: #ffb4b4;
+  --menu-bg: rgba(20, 22, 27, 0.985);  /* menu déroulant du compte */
+  --ring: rgba(20, 22, 27, 0.95);      /* liseré des pastilles : la couleur du fond */
+  --on-media-brd: rgba(255, 255, 255, 0.14); /* bord des boutons posés sur une affiche */
+  /* Fond de page : halos colorés fixes, que le verre dépoli floute par-dessus */
+  --page-bg:
+    radial-gradient(58% 48% at 12% -5%, rgba(57, 135, 229, 0.28), transparent 60%),
+    radial-gradient(50% 45% at 105% 12%, rgba(27, 175, 122, 0.18), transparent 60%),
+    radial-gradient(55% 55% at 50% 108%, rgba(126, 84, 214, 0.18), transparent 62%),
+    #08080b;
 
   /* Liquid glass : panneaux translucides floutés */
   --glass: rgba(28, 30, 36, 0.55);
@@ -24,7 +50,47 @@
   --glass-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
   /* Liquid glass « iOS 26 » (barre du bas) : plus transparent, bord lumineux */
   --lg-tint: #6cb0ff;
+  --lg-bg: linear-gradient(180deg, rgba(58, 60, 70, 0.38), rgba(22, 24, 30, 0.5));
+  --lg-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.25);
   --lg-spring: cubic-bezier(.34, 1.4, .64, 1);
 
   color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #f3f4f7;
+  --surface: #ffffff;
+  --border: #dcdee3;
+  --text: #16171b;
+  --muted: #5e6069;
+  --good: #12875d;
+  --fg-rgb: 20 24 34;
+  --good-rgb: 18 135 93;
+  --danger: #d23c3c;
+  --danger-rgb: 210 60 60;
+  --warn: #b46a00;
+  --star: #c48600;
+  --kind-new: #1f6cc4;
+  --kind-improve: #7041cf;
+  --kind-fix: #128753;
+  --error-bg: rgba(255, 238, 238, 0.97);
+  --error-text: #a3262b;
+  --menu-bg: rgba(255, 255, 255, 0.97);
+  --ring: rgba(243, 244, 247, 0.95);
+  --page-bg:
+    radial-gradient(58% 48% at 12% -5%, rgba(57, 135, 229, 0.2), transparent 60%),
+    radial-gradient(50% 45% at 105% 12%, rgba(27, 175, 122, 0.13), transparent 60%),
+    radial-gradient(55% 55% at 50% 108%, rgba(126, 84, 214, 0.13), transparent 62%),
+    #eef0f4;
+
+  --glass: rgba(255, 255, 255, 0.58);
+  --glass-strong: rgba(255, 255, 255, 0.78);
+  --glass-brd: rgba(20, 24, 34, 0.1);
+  --glass-hi: rgba(255, 255, 255, 0.75);
+  --glass-shadow: 0 8px 30px rgba(30, 40, 70, 0.12);
+  --lg-tint: #1f6fd0;
+  --lg-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(236, 238, 244, 0.55));
+  --lg-shadow: 0 10px 30px rgba(30, 40, 70, 0.16), 0 2px 6px rgba(30, 40, 70, 0.08);
+
+  color-scheme: light;
 }

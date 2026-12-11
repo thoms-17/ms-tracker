@@ -22,7 +22,7 @@
 }
 .media-tagline { margin: -2px 0 10px; font-style: italic; color: var(--text); opacity: 0.85; }
 .media-infos { margin: 0 0 6px; font-size: 14px; }
-.media-score { color: #f5c451; font-weight: 700; } /* étoile dorée, comme les notes de TMDB */
+.media-score { color: var(--star); font-weight: 700; } /* étoile dorée, comme les notes de TMDB */
 /* En-tête façon appli de streaming : grand bouton principal, puis icônes rondes libellées */
 .media-actions {
   display: flex; flex-direction: column; align-items: stretch; gap: 16px;
@@ -41,20 +41,20 @@
 /* à faire : bleu plein, comme les actions principales de l'appli */
 .main-action.todo {
   color: #fff; border-color: rgba(120, 180, 255, 0.55);
-  background: linear-gradient(160deg, rgba(57, 135, 229, 0.95), rgba(57, 135, 229, 0.72));
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 6px 18px rgba(57, 135, 229, 0.35);
+  background: linear-gradient(160deg, rgb(var(--accent-rgb) / 0.95), rgb(var(--accent-rgb) / 0.72));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 6px 18px rgb(var(--accent-rgb) / 0.35);
 }
 .main-action.todo:hover { filter: brightness(1.08); }
 /* déjà vu : vert vitré, même vert que les épisodes vus */
 .main-action.done {
-  color: var(--good); border-color: rgba(27, 175, 122, 0.55);
-  background: rgba(27, 175, 122, 0.14);
+  color: var(--good); border-color: rgb(var(--good-rgb) / 0.55);
+  background: rgb(var(--good-rgb) / 0.14);
   box-shadow: 0 1px 0 var(--glass-hi) inset;
 }
 .main-action.done:hover { border-color: var(--good); }
 /* simple état (déjà vu), pas un bouton */
 .main-action.static { cursor: default; }
-.main-action.static:hover { border-color: rgba(27, 175, 122, 0.55); }
+.main-action.static:hover { border-color: rgb(var(--good-rgb) / 0.55); }
 .main-action.static:active { transform: none; }
 
 .icon-actions { display: flex; flex-wrap: wrap; gap: 12px 6px; }
@@ -70,13 +70,13 @@
   box-shadow: 0 1px 0 var(--glass-hi) inset;
   transition: border-color .15s ease, transform .1s ease;
 }
-.icon-action:hover .icon-circle { border-color: rgba(255, 255, 255, 0.3); }
+.icon-action:hover .icon-circle { border-color: rgb(var(--fg-rgb) / 0.3); }
 .icon-action:active .icon-circle { transform: scale(0.94); }
 .icon-action:disabled { opacity: .5; cursor: default; }
-.icon-action.danger .icon-circle { color: #ff6b6b; border-color: rgba(255, 107, 107, 0.35); }
+.icon-action.danger .icon-circle { color: var(--danger); border-color: rgb(var(--danger-rgb) / 0.35); }
 .icon-action.primary .icon-circle {
   color: #fff; border-color: rgba(120, 180, 255, 0.55);
-  background: linear-gradient(160deg, rgba(57, 135, 229, 0.95), rgba(57, 135, 229, 0.72));
+  background: linear-gradient(160deg, rgb(var(--accent-rgb) / 0.95), rgb(var(--accent-rgb) / 0.72));
 }
 /* compacte : dans les fenêtres et la page Amis */
 .icon-action.compact { width: 54px; gap: 3px; }
@@ -91,7 +91,7 @@
 /* pastille : partage actif (orange, comme le tag « Avec … ») ou en pause (grise) */
 .icon-badge {
   position: absolute; top: 0; right: 0; width: 12px; height: 12px; border-radius: 50%;
-  border: 2px solid rgba(20, 22, 27, 0.95);
+  border: 2px solid var(--ring);
 }
 .icon-badge.on { background: var(--shared); }
 .icon-badge.off { background: var(--muted); }
@@ -99,7 +99,7 @@
 .icon-badge.count {
   top: -5px; right: -7px; width: auto; height: 18px; min-width: 18px; padding: 0 5px; border-radius: 9px;
   font-size: 11px; font-weight: 700; line-height: 14px; text-align: center; color: #fff;
-  background: rgba(57, 135, 229, 0.95);
+  background: rgb(var(--accent-rgb) / 0.95);
 }
 /* lien en forme de bouton (bande-annonce), même rendu que button.btn */
 a.btn {
@@ -107,7 +107,7 @@ a.btn {
   border-radius: 999px; padding: 6px 12px; font-size: 13px;
   backdrop-filter: blur(10px) saturate(150%); -webkit-backdrop-filter: blur(10px) saturate(150%);
 }
-a.btn:hover { border-color: rgba(255, 255, 255, 0.3); }
+a.btn:hover { border-color: rgb(var(--fg-rgb) / 0.3); }
 
 .media-section { margin-top: 26px; }
 .media-overview { max-width: 720px; margin: 0; line-height: 1.55; }

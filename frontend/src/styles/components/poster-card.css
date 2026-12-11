@@ -31,17 +31,17 @@
   margin: 0; width: var(--poster-btn); height: var(--poster-btn); font-size: 13px;
 }
 .pcard-tl .watch-btn {
-  background: rgba(10, 12, 16, 0.55);
+  background: rgba(10, 12, 16, 0.55); color: rgba(255, 255, 255, 0.8); border-color: var(--on-media-brd);
   box-shadow: 0 1px 0 var(--glass-hi) inset, 0 4px 14px rgba(0, 0, 0, 0.45);
 }
 .pcard-tl .watch-btn.on {
-  background: linear-gradient(160deg, rgba(57, 135, 229, 0.95), rgba(57, 135, 229, 0.62));
+  background: linear-gradient(160deg, rgb(var(--accent-rgb) / 0.95), rgb(var(--accent-rgb) / 0.62));
 }
 /* pastille d'information (« ce film », « série »…) */
 .pcard-tag {
   padding: 3px 8px; border-radius: 999px;
   font-size: 11px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums;
-  background: rgba(10, 12, 16, 0.72); border: 1px solid var(--glass-brd);
+  background: rgba(10, 12, 16, 0.72); border: 1px solid var(--on-media-brd);
 }
 
 /* Titre (2 lignes, hauteur réservée : les cartes s'alignent) et ligne d'info */

@@ -9,13 +9,13 @@
 .season > summary {
   list-style: none; cursor: pointer; padding: 13px 16px; display: flex;
   justify-content: space-between; align-items: center; gap: 10px;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgb(var(--fg-rgb) / 0.04);
 }
-.season > summary:hover { background: rgba(255, 255, 255, 0.07); }
+.season > summary:hover { background: rgb(var(--fg-rgb) / 0.07); }
 .season > summary::-webkit-details-marker { display: none; }
 .ep {
   display: flex; align-items: center; gap: 12px; padding: 9px 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgb(var(--fg-rgb) / 0.06);
 }
 .ep .num { color: var(--muted); font-variant-numeric: tabular-nums; flex-shrink: 0; }
 .ep-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

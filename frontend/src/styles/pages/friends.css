@@ -10,13 +10,13 @@
   font-size: 16px; /* 16px : pas de zoom iOS */
   background: var(--glass); border: 1px solid var(--glass-brd); color: var(--text);
 }
-.friend-add input:focus { outline: none; border-color: rgba(57, 135, 229, 0.6); }
+.friend-add input:focus { outline: none; border-color: rgb(var(--accent-rgb) / 0.6); }
 .friend-msg { flex-basis: 100%; margin: 2px 0 0; font-size: 13px; }
-.friend-msg.error { color: #ff6b6b; }
+.friend-msg.error { color: var(--danger); }
 
 .friend-row {
   display: flex; align-items: center; gap: 12px; padding: 10px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgb(var(--fg-rgb) / 0.06);
 }
 .friend-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
 .friend-actions { display: flex; gap: 6px; flex-shrink: 0; }
@@ -49,10 +49,10 @@
 .share-invite, .share-me, .share-member {
   display: flex; align-items: center; gap: 12px; padding: 9px 0;
 }
-.share-member + .share-member, .share-me + .share-member { border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.share-member + .share-member, .share-me + .share-member { border-top: 1px solid rgb(var(--fg-rgb) / 0.06); }
 .share-invite {
   margin-top: 14px; padding: 12px; border-radius: 14px;
-  background: rgba(57, 135, 229, 0.12); border: 1px solid rgba(57, 135, 229, 0.35);
+  background: rgb(var(--accent-rgb) / 0.12); border: 1px solid rgb(var(--accent-rgb) / 0.35);
 }
 .share-me { padding: 10px 12px; margin: 6px 0 2px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glass-brd); }
 .share-who {
@@ -68,6 +68,6 @@
   font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap;
   border: 1px solid var(--glass-brd); color: var(--muted);
 }
-.chip.paused { background: rgba(255, 255, 255, 0.08); }
+.chip.paused { background: rgb(var(--fg-rgb) / 0.08); }
 .chip.pending { border-style: dashed; }
 .round-actions { display: flex; gap: 4px; flex-shrink: 0; }
