@@ -6,7 +6,7 @@ import Modal from "./Modal";
  * « Annuler » (ou une autre issue via `secondary`) et le bouton qui agit. Les deux
  * boutons ferment la fenêtre.
  */
-export default function ConfirmModal({ title, children, action, tone = "primary", onConfirm, onClose, secondary }: {
+export default function ConfirmModal({ title, children, action, tone = "primary", onConfirm, onClose, secondary, alt }: {
   title: ReactNode;
   children: ReactNode;
   action: ReactNode;
@@ -15,6 +15,8 @@ export default function ConfirmModal({ title, children, action, tone = "primary"
   onClose: () => void;
   /** Autre issue à la place d'« Annuler » (ex. « Rejoindre seulement ») */
   secondary?: { label: ReactNode; onClick: () => void };
+  /** Seconde façon d'agir, entre les deux (ex. « Tout marquer ») */
+  alt?: { label: ReactNode; onClick: () => void };
 }) {
   return (
     <Modal onClose={onClose}>
@@ -24,6 +26,7 @@ export default function ConfirmModal({ title, children, action, tone = "primary"
         <button className="btn" onClick={() => { secondary?.onClick(); onClose(); }}>
           {secondary?.label ?? "Annuler"}
         </button>
+        {alt && <button className="btn" onClick={() => { alt.onClick(); onClose(); }}>{alt.label}</button>}
         <button className={`btn ${tone}`} onClick={() => { onConfirm(); onClose(); }}>{action}</button>
       </div>
     </Modal>

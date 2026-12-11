@@ -211,9 +211,10 @@ export const api = {
   seriesShares: (tmdbId: number) => req<ShareGroup[]>(`/tmdb/tv/${tmdbId}/shares`),
   inviteToShare: (tmdbId: number, friendId: number) =>
     req<{ status: "pending" | "accepted" }>("/shares", jsonBody({ tmdb_id: tmdbId, friend_id: friendId })),
-  acceptShare: (id: number, align = false) =>
-    req<{ added: number }>(`/shares/${id}/accept?align=${align}`, { method: "POST" }),
-  alignShare: (id: number) => req<{ added: number }>(`/shares/${id}/align`, { method: "POST" }),
+  acceptShare: (id: number, align = false, currentPass = false) =>
+    req<{ added: number }>(`/shares/${id}/accept?align=${align}&current_pass=${currentPass}`, { method: "POST" }),
+  alignShare: (id: number, currentPass = false) =>
+    req<{ added: number }>(`/shares/${id}/align?current_pass=${currentPass}`, { method: "POST" }),
   pauseShare: (id: number, paused: boolean) =>
     req(`/shares/${id}/pause?paused=${paused}`, { method: "POST" }),
   endShare: (id: number) => req(`/shares/${id}`, { method: "DELETE" }),

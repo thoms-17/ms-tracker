@@ -422,6 +422,7 @@ class GroupMember(BaseModel):
     status: str                  # 'pending' (invité) | 'accepted' (membre)
     paused: bool = False         # en pause : avance seul
     invited_by_me: bool = False  # invitation envoyée par moi (je peux l'annuler)
+    rewatching: bool = False     # revoit la série (passage en cours > 1)
 
 
 class ShareGroup(BaseModel):
@@ -434,6 +435,7 @@ class ShareGroup(BaseModel):
     paused: bool = False         # je suis en pause
     invited_by: str | None = None  # qui m'a invité
     ahead: int = 0               # épisodes vus par un autre membre et jamais par moi
+    ahead_pass: int | None = None  # dont vus dans leur passage en cours (si l'un revoit la série)
     members: list[GroupMember] = []  # les autres
 
 

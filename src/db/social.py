@@ -17,7 +17,8 @@ l'épisode DANS SON PASSAGE EN COURS (nombre de visionnages complets de la séri
 Ainsi celui qui découvre la série fait avancer le revisionnage de l'autre, mais
 celui qui rattrape seul ce que l'autre a déjà vu ne lui ajoute pas de faux
 revisionnage. Chaque membre peut se mettre en pause (il avance seul : il n'envoie ni
-ne reçoit rien) et se mettre au niveau du groupe (`align_share`).
+ne reçoit rien) et se mettre au niveau du groupe (`align_share`) : tout ce que les
+autres ont vu, ou seulement leur passage en cours quand l'un d'eux revoit la série.
 
 Les copies se correspondent épisode par épisode (saison, numéro) : toutes les
 séries suivent la numérotation TMDB. Si l'autre ne suit pas encore la série (ou l'a
@@ -184,21 +185,38 @@ def _member(conn, user_id: int, group_id: int, status: str | None = None):
     return row
 
 
-def _ahead(conn, user_id: int, group_id: int, tmdb_id: int) -> int:
-    """Épisodes vus par au moins un autre membre et jamais vus par `user_id`."""
-    return conn.execute(
-        """
-        SELECT COUNT(DISTINCT oe.season_number * 100000 + oe.episode_number)
-        FROM episodes oe JOIN series os ON os.series_uuid = oe.series_uuid
-        WHERE os.tmdb_id = ? AND os.user_id IN (
-            SELECT user_id FROM watch_group_members WHERE group_id=? AND status=? AND user_id != ?)
-          AND EXISTS (SELECT 1 FROM watches w WHERE w.episode_id = oe.id)
-          AND NOT EXISTS (
-            SELECT 1 FROM episodes me JOIN series ms ON ms.series_uuid = me.series_uuid
-            JOIN watches w2 ON w2.episode_id = me.id
-            WHERE ms.user_id = ? AND ms.tmdb_id = ?
-              AND me.season_number = oe.season_number AND me.episode_number = oe.episode_number)
-        """, (tmdb_id, group_id, ACCEPTED, user_id, user_id, tmdb_id)).fetchone()[0]
+def _others_seen(conn, user_id: int, group_id: int, tmdb_id: int) -> list[tuple]:
+    """Pour chaque autre membre actif qui suit la série : (id, uuid de sa copie, passage
+    en cours, épisodes vus). Un épisode vu = (saison, numéro, nom, durée, diffusion,
+    vu dans le passage en cours ?)."""
+    out = []
+    for member, src in conn.execute(
+            "SELECT m.user_id, s.series_uuid FROM series s JOIN watch_group_members m "
+            "ON m.user_id = s.user_id WHERE m.group_id=? AND m.status=? AND m.user_id != ? "
+            "AND s.tmdb_id=? ORDER BY m.user_id", (group_id, ACCEPTED, user_id, tmdb_id)).fetchall():
+        current, counts = _current_pass(conn, src)
+        seen = [(*r[1:], counts[r[0]] >= current) for r in conn.execute(
+            "SELECT id, season_number, episode_number, name, runtime, air_date FROM episodes "
+            "WHERE series_uuid=? ORDER BY season_number, episode_number", (src,))
+            if counts.get(r[0], 0) > 0]
+        out.append((member, src, current, seen))
+    return out
+
+
+def _never_seen(conn, user_id: int, tmdb_id: int, others: list[tuple], current_pass: bool) -> list[tuple]:
+    """Épisodes vus par au moins un autre membre (dans son passage en cours, avec
+    `current_pass`) et jamais vus par `user_id`, sans doublon."""
+    mine = {(r[0], r[1]) for r in conn.execute(
+        "SELECT e.season_number, e.episode_number FROM episodes e JOIN series s "
+        "ON s.series_uuid = e.series_uuid WHERE s.user_id=? AND s.tmdb_id=? "
+        "AND EXISTS (SELECT 1 FROM watches w WHERE w.episode_id = e.id)", (user_id, tmdb_id))}
+    out = []
+    for _, _, _, seen in others:
+        for ep in seen:
+            if (ep[0], ep[1]) not in mine and (ep[5] or not current_pass):
+                mine.add((ep[0], ep[1]))
+                out.append(ep)
+    return out
 
 
 def _group_view(conn, user_id: int, group_id: int) -> dict:
@@ -210,15 +228,20 @@ def _group_view(conn, user_id: int, group_id: int) -> dict:
         "JOIN users u ON u.id = m.user_id WHERE m.group_id=? "
         "ORDER BY m.status = 'pending', u.username COLLATE NOCASE", (group_id,)).fetchall()
     me = next(r for r in rows if r[0] == user_id)
+    others = _others_seen(conn, user_id, group_id, tmdb_id)
+    rewatching = {o[0] for o in others if o[2] > 1}
     names = {r[0]: r[1] for r in rows}
     inviter = me[4] and (names.get(me[4]) or conn.execute(
         "SELECT username FROM users WHERE id=?", (me[4],)).fetchone()[0])
     return {
         "id": group_id, "tmdb_id": tmdb_id, "title": title, "poster_path": poster or None,
         "status": me[2], "paused": bool(me[3]), "invited_by": inviter or None,
-        "ahead": _ahead(conn, user_id, group_id, tmdb_id),
+        "ahead": len(_never_seen(conn, user_id, tmdb_id, others, False)),
+        # un membre revoit la série : on peut ne rattraper que son visionnage en cours
+        "ahead_pass": len(_never_seen(conn, user_id, tmdb_id, others, True)) if rewatching else None,
         "members": [{"user_id": r[0], "username": r[1], "status": r[2], "paused": bool(r[3]),
-                     "invited_by_me": r[4] == user_id} for r in rows if r[0] != user_id],
+                     "invited_by_me": r[4] == user_id, "rewatching": r[0] in rewatching}
+                    for r in rows if r[0] != user_id],
     }
 
 
@@ -316,49 +339,45 @@ def _join(conn, user_id: int, group_id: int, tmdb_id: int) -> None:
         _cleanup(conn, gid)
 
 
-def accept_share(user_id: int, group_id: int, align: bool = False) -> int:
-    """Accepte une invitation reçue ; avec `align`, se met aussitôt au niveau du groupe.
+def accept_share(user_id: int, group_id: int, align: bool = False, current_pass: bool = False) -> int:
+    """Accepte une invitation reçue ; avec `align`, se met aussitôt au niveau du groupe
+    (voir `_align` pour `current_pass`).
 
     Renvoie le nombre d'épisodes marqués par la mise au niveau.
     """
     with connect() as conn:
         tmdb_id, _ = _member(conn, user_id, group_id, PENDING)
         _join(conn, user_id, group_id, tmdb_id)
-        return _align(conn, user_id, group_id) if align else 0
+        return _align(conn, user_id, group_id, current_pass) if align else 0
 
 
-def align_share(user_id: int, group_id: int) -> int:
+def align_share(user_id: int, group_id: int, current_pass: bool = False) -> int:
     """Marque comme vus les épisodes que les autres membres ont vus et pas moi."""
     with connect() as conn:
         _member(conn, user_id, group_id, ACCEPTED)
-        return _align(conn, user_id, group_id)
+        return _align(conn, user_id, group_id, current_pass)
 
 
-def _align(conn, user_id: int, group_id: int) -> int:
+def _align(conn, user_id: int, group_id: int, current_pass: bool = False) -> int:
     """Mise au niveau : un visionnage (daté de maintenant) sur chaque épisode qu'au moins
-    un autre membre a vu et que je n'ai jamais vu. Rien n'est recopié chez les autres."""
+    un autre membre a vu et que je n'ai jamais vu. Rien n'est recopié chez les autres.
+
+    `current_pass` : seulement les épisodes vus dans le passage en cours de chacun. Qui
+    revoit une série déjà finie a tout vu une fois : on rejoint alors son revisionnage
+    là où il en est, sans marquer toute la série.
+    """
     tmdb_id = conn.execute("SELECT tmdb_id FROM watch_groups WHERE id=?", (group_id,)).fetchone()[0]
-    sources = [r[0] for r in conn.execute(
-        "SELECT s.series_uuid FROM series s JOIN watch_group_members m ON m.user_id = s.user_id "
-        "WHERE m.group_id=? AND m.status=? AND m.user_id != ? AND s.tmdb_id=? ORDER BY m.user_id",
-        (group_id, ACCEPTED, user_id, tmdb_id))]
-    if not sources:
+    others = _others_seen(conn, user_id, group_id, tmdb_id)
+    if not others:
         return 0
-    mine = _partner_copy(conn, user_id, tmdb_id, sources[0])
-    at, added = now(), 0
-    for src in sources:
-        seen = conn.execute(
-            "SELECT season_number, episode_number, name, runtime, air_date FROM episodes e "
-            "WHERE series_uuid=? AND EXISTS (SELECT 1 FROM watches w WHERE w.episode_id = e.id)",
-            (src,)).fetchall()
-        for season, number, name, runtime, air_date in seen:
-            ep_id = _episode(conn, mine, season, number, name, runtime, air_date)
-            if conn.execute("SELECT 1 FROM watches WHERE episode_id=?", (ep_id,)).fetchone():
-                continue
-            conn.execute("INSERT INTO watches(target_type, episode_id, watched_at) VALUES ('episode',?,?)",
-                         (ep_id, at))
-            added += 1
-    return added
+    mine = _partner_copy(conn, user_id, tmdb_id, others[0][1])
+    at = now()
+    todo = _never_seen(conn, user_id, tmdb_id, others, current_pass)
+    for season, number, name, runtime, air_date, _ in todo:
+        ep_id = _episode(conn, mine, season, number, name, runtime, air_date)
+        conn.execute("INSERT INTO watches(target_type, episode_id, watched_at) VALUES ('episode',?,?)",
+                     (ep_id, at))
+    return len(todo)
 
 
 def set_share_paused(user_id: int, group_id: int, paused: bool) -> None:

@@ -54,15 +54,17 @@ def invite(body: ShareRequest, user_id: int = Uid):
 
 
 @router.post("/shares/{share_id}/accept", response_model=AlignResult)
-def accept_share(share_id: int, align: bool = False, user_id: int = Uid):
-    """Rejoint le groupe ; `align=true` : se met en même temps au niveau du groupe."""
-    return AlignResult(added=db.accept_share(user_id, share_id, align))
+def accept_share(share_id: int, align: bool = False, current_pass: bool = False, user_id: int = Uid):
+    """Rejoint le groupe ; `align=true` : se met en même temps au niveau du groupe
+    (`current_pass=true` : seulement le visionnage en cours des autres)."""
+    return AlignResult(added=db.accept_share(user_id, share_id, align, current_pass))
 
 
 @router.post("/shares/{share_id}/align", response_model=AlignResult)
-def align_share(share_id: int, user_id: int = Uid):
-    """Marque comme vus les épisodes qu'un autre membre a vus et pas moi."""
-    return AlignResult(added=db.align_share(user_id, share_id))
+def align_share(share_id: int, current_pass: bool = False, user_id: int = Uid):
+    """Marque comme vus les épisodes qu'un autre membre a vus et pas moi
+    (`current_pass=true` : seulement ceux de son visionnage en cours)."""
+    return AlignResult(added=db.align_share(user_id, share_id, current_pass))
 
 
 @router.post("/shares/{share_id}/pause", status_code=204)

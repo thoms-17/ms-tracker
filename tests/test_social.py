@@ -103,8 +103,9 @@ def test_share_needs_friendship(client, sql, monkeypatch):
     assert client.get("/api/tmdb/tv/100/shares").json() == [
         {"id": invite[1]["id"], "tmdb_id": 100, "title": "Série 100", "poster_path": None,
          "status": "pending", "paused": False, "invited_by": "alice", "ahead": 0,
+         "ahead_pass": None,
          "members": [{"user_id": ALICE, "username": "alice", "status": "accepted", "paused": False,
-                      "invited_by_me": False}]}]
+                      "invited_by_me": False, "rewatching": False}]}]
 
 
 def test_watches_are_copied_both_ways_creating_the_series_if_needed(client, sql):
@@ -207,7 +208,7 @@ def test_friend_who_finished_joins_mid_series(client, sql):
     s = client.get("/api/series").json()[0]
     assert (s["completion"], s["rewatch"]) == (1.0, None)
     # en sens inverse (invitation de Bob), Alice se verrait proposer de « rattraper »
-    # tout ce que Bob a vu : c'est le cas où il faut répondre « Accepter seulement »
+    # tout ce que Bob a vu, ou son revisionnage en cours (rien : il le commence)
     client.user = ALICE
     assert client.get("/api/tmdb/tv/100/shares").json()[0]["ahead"] == 1   # S2E2, vu par Bob seul
     assert sid
@@ -721,3 +722,58 @@ def test_ticking_from_a_stale_preview_after_the_group_created_the_series(client,
     client.user = BOB
     uuid = client.post("/api/tmdb/tv/100/track", json={"mark_season": 1, "mark_number": 1}).json()["uuid"]
     assert counts_of(client, BOB, uuid) == {(1, 1): 1, (1, 2): 0, (1, 3): 0}
+
+
+def test_join_a_rewatch_where_it_stands(client, sql):
+    """Alice a fini la série et la revoit (S1E1–E2 revus) ; Bob la découvre. Il peut
+    rattraper tout ce qu'Alice a vu, ou seulement son visionnage en cours."""
+    a = make_series(ALICE, seasons={1: 3, 2: 2})
+    see_all(client, ALICE, a, [1, 2])
+    watch(client, ALICE, a, 1, 1)
+    watch(client, ALICE, a, 1, 2)
+    befriend(client, sql)
+    invite(client, ALICE, BOB)
+    client.user = BOB
+    g = client.get("/api/friends").json()["share_invites"][0]
+    assert (g["ahead"], g["ahead_pass"], g["members"][0]["rewatching"]) == (5, 2, True)
+
+    client.user = BOB
+    assert client.post(f"/api/shares/{g['id']}/accept?align=true&current_pass=true").json() == {"added": 2}
+    b = db.series_uuid_by_tmdb(BOB, 100)
+    assert counts_of(client, BOB, b) == {(1, 1): 1, (1, 2): 1, (1, 3): 0, (2, 1): 0, (2, 2): 0}
+    assert counts_of(client, ALICE, a) == {(1, 1): 2, (1, 2): 2, (1, 3): 1, (2, 1): 1, (2, 2): 1}
+
+    # ensuite, chacun fait avancer l'autre
+    watch(client, ALICE, a, 1, 3)
+    watch(client, BOB, b, 2, 1)
+    assert counts_of(client, BOB, b) == {(1, 1): 1, (1, 2): 1, (1, 3): 1, (2, 1): 1, (2, 2): 0}
+    assert counts_of(client, ALICE, a) == {(1, 1): 2, (1, 2): 2, (1, 3): 2, (2, 1): 2, (2, 2): 1}
+    g = group_of(client, BOB)
+    assert (g["ahead"], g["ahead_pass"]) == (1, 0)      # S2E2 : vu par Alice au 1er passage seulement
+    # et tout rattraper reste possible plus tard
+    client.user = BOB
+    assert client.post(f"/api/shares/{g['id']}/align").json() == {"added": 1}
+
+
+def test_ahead_pass_only_when_someone_rewatches(client, sql):
+    a = make_series(ALICE, seasons={1: 2})
+    watch(client, ALICE, a, 1, 1)
+    befriend(client, sql)
+    invite(client, ALICE, BOB)
+    client.user = BOB
+    g = client.get("/api/friends").json()["share_invites"][0]
+    assert (g["ahead"], g["ahead_pass"], g["members"][0]["rewatching"]) == (1, None, False)
+    # current_pass sans revisionnage : même résultat que tout rattraper
+    assert client.post(f"/api/shares/{g['id']}/accept?align=true&current_pass=true").json() == {"added": 1}
+
+
+def test_rewatch_not_started_offers_nothing_of_the_current_pass(client, sql):
+    """Alice a fini la série, sans rien revoir encore : rattraper son visionnage en
+    cours ne marque rien (Bob part du début avec elle)."""
+    a = make_series(ALICE, seasons={1: 2})
+    see_all(client, ALICE, a, [1])
+    befriend(client, sql)
+    invite(client, ALICE, BOB)
+    client.user = BOB
+    g = client.get("/api/friends").json()["share_invites"][0]
+    assert (g["ahead"], g["ahead_pass"]) == (2, 0)

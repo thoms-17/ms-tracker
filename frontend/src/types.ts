@@ -330,6 +330,7 @@ interface GroupMember {
   status: "pending" | "accepted";
   paused: boolean;          // en pause : avance seul
   invited_by_me: boolean;   // invitation envoyée par moi (annulable)
+  rewatching: boolean;      // revoit la série (passage en cours > 1)
 }
 
 /** Groupe de visionnage d'une série (2 personnes ou plus), vu par moi. */
@@ -342,6 +343,7 @@ export interface ShareGroup {
   paused: boolean;                // je suis en pause
   invited_by: string | null;      // qui m'a invité
   ahead: number;                  // épisodes vus par un autre membre et jamais par moi
+  ahead_pass: number | null;      // dont vus dans leur visionnage en cours (null : personne ne revoit la série)
   members: GroupMember[];         // les autres
 }
 
