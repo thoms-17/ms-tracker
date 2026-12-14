@@ -16,6 +16,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.18.5",
+    date: "2026-12-14",
+    items: [
+      { kind: "improve", text: "« En cours » : sous chaque série, un bouton indique le prochain épisode. Touchez-le pour le marquer comme vu. La progression est juste au-dessus." },
+      { kind: "improve", text: "« En cours » : les étiquettes « Nouvel épisode », « Revisionnage » et « Avec… » sont regroupées en bas de l'affiche et ne cachent plus la croix." },
+      { kind: "improve", text: "Sur téléphone, les affiches occupent toute la largeur de l'écran et les séries sont mieux séparées les unes des autres." },
+      { kind: "improve", text: "« Vus » : nouveaux onglets Séries, Films et Historique. Le tri et le choix grille ou liste passent en icônes, et le filtre s'efface d'un geste avec la croix." },
+      { kind: "improve", text: "La Watchlist adopte les mêmes onglets Séries et Films." },
+    ],
+  },
+  {
     version: "1.18.0",
     date: "2026-12-11",
     items: [

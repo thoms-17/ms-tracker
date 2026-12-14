@@ -13,11 +13,52 @@
 }
 .section-fold[open] > summary::before { transform: rotate(90deg); }
 
-/* Épisode sorti depuis peu (onglet « En cours ») */
+/* Pastilles d'une affiche d'« En cours » (nouvel épisode, revisionnage, partage) :
+   empilées en bas à gauche, la plus importante en bas ; le haut reste aux boutons. */
+.pcard-badges {
+  /* largeur = celle du badge le plus large (bornée à l'affiche) ; tous s'y étirent */
+  position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 12px); pointer-events: none;
+  display: flex; flex-direction: column-reverse; align-items: stretch; gap: 4px;
+}
 .new-badge {
-  position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px);
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis;
   padding: 4px 9px; border-radius: 999px;
-  font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap;
+  font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap; text-align: center;
   background: rgb(var(--accent-rgb) / 0.88);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 4px 12px rgba(0, 0, 0, 0.4);
 }
+
+/* Sous le titre d'une carte « En cours » : progression et compteur sur une ligne */
+.pcard-progress { display: flex; align-items: center; gap: 8px; }
+.pcard-progress .bar { flex: 1; min-width: 0; }
+.pcard-progress .pcard-sub { flex-shrink: 0; font-size: 11px; }
+
+/* Bouton pilule : marque l'épisode suivant comme vu. Toute la largeur de la carte
+   (cible confortable au doigt), code à gauche, coche dans une pastille bleue à droite ;
+   rempli de bleu le temps de l'envoi. */
+.ep-pill {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  width: 100%; height: 36px; padding: 0 4px 0 12px; border-radius: 999px;
+  background: var(--glass); border: 1px solid var(--glass-brd); color: var(--text);
+  font: inherit; cursor: pointer; touch-action: manipulation;
+  backdrop-filter: blur(10px) saturate(150%); -webkit-backdrop-filter: blur(10px) saturate(150%);
+  box-shadow: 0 1px 0 var(--glass-hi) inset;
+  transition: background .2s ease, border-color .2s ease, color .2s ease, transform .12s ease;
+}
+.ep-pill:hover { border-color: rgb(var(--accent-rgb) / 0.5); }
+.ep-pill:active { transform: scale(0.97); }
+.ep-pill-code {
+  min-width: 0; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ep-pill-check {
+  flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; color: #fff;
+  background: linear-gradient(160deg, rgb(var(--accent-rgb) / 0.95), rgb(var(--accent-rgb) / 0.7));
+  box-shadow: 0 2px 8px rgb(var(--accent-rgb) / 0.4);
+}
+.ep-pill.pending {
+  cursor: default; color: #fff; border-color: transparent;
+  background: linear-gradient(160deg, rgb(var(--accent-rgb) / 0.95), rgb(var(--accent-rgb) / 0.7));
+}
+.ep-pill.pending .ep-pill-check { background: rgba(255, 255, 255, 0.25); box-shadow: none; }

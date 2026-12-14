@@ -2,9 +2,8 @@
    La carte elle-même est dans poster-card.css. */
 /* Revisionnage en cours : même pastille, teinte distincte du « Nouvel épisode » */
 .new-badge.rewatch-badge { background: rgba(124, 92, 214, 0.9); }
-/* Série regardée avec un ami : même pastille, en haut à gauche (le bas peut déjà
-   porter « Nouvel épisode » ou « Revisionnage »), teinte orange */
-.new-badge.shared-badge { top: 8px; bottom: auto; background: var(--shared); overflow: hidden; text-overflow: ellipsis; }
+/* Série regardée avec un ami : même pastille, teinte orange */
+.new-badge.shared-badge { background: var(--shared); }
 /* Boutons ronds posés sur une affiche (et dans les lignes) : × (« Pas intéressé »,
    retirer d'« En cours », de la liste) et signet « À regarder plus tard » */
 .dismiss-btn, .watchlist-pin {
