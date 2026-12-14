@@ -24,11 +24,11 @@ jobs:
       - run: pip install -r requirements-prod.txt pytest
       - run: python -m pytest -q
 
-      # 2. Build du front
+      # 2. Tests et build du front
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: npm ci && npm run build
+      - run: npm ci && npm test && npm run build
         working-directory: frontend
 
       # 3. Installe la clé SSH sur la machine de GitHub

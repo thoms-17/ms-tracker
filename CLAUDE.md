@@ -19,6 +19,8 @@ En ligne : https://ms-tracker.alwaysdata.net. Répondre en français.
 - `make test` : tests back (pytest).
 - Front : `cd frontend && ./node_modules/.bin/tsc --noEmit -p tsconfig.json && npm run build`
   (puis supprimer `tsconfig.tsbuildinfo`).
+- Tests front : `cd frontend && npm test` (Vitest, fichiers `*.test.ts` à côté du code testé ;
+  fonctions pures de `utils/`). Lancés aussi par la CI et avant chaque déploiement.
 - `make release V=X.Y.Z` : fusion develop → prod, tag, push ; le tag déclenche le déploiement
   GitHub Actions. Vérifier avec `/api/version`. Voir `DEPLOY.md`. Remplir d'abord les
   nouveautés (voir Règles).

@@ -14,6 +14,7 @@ import Spinner from "../components/ui/Spinner";
 import { Synopsis, TrailerLink } from "../components/media/TmdbExtras";
 import { episodesAvant } from "../utils/episodes";
 import { episodeCode } from "../utils/format";
+import { majEpisodes } from "../utils/progression";
 import { useConfetti } from "../hooks/ui";
 import { refreshAfterWatch } from "../api/refresh";
 import { useOptimisticWatch } from "../hooks/watch";
@@ -23,43 +24,6 @@ import type { EpisodeItem, SeasonGroup, SeriesDetail as Detail } from "../api/ty
 
 /** Retard de visionnage avant un épisode : épisodes concernés, et saisons traversées. */
 type Retard = { total: number; saisons: number; ids: number[] };
-
-/**
- * Applique localement un changement de compteur sur un ou plusieurs épisodes,
- * et met à jour les agrégats affichés (compteur de saison, progression série).
- *
- * Les agrégats sont ajustés **par delta** plutôt que recalculés : le serveur
- * exclut les spéciaux (saison 0) de la progression de la série ; les agréger par
- * delta garde le front aligné sur ses règles sans les dupliquer.
- */
-function majEpisodes(d: Detail, ids: Set<number>, calc: (n: number) => number): Detail {
-  let deltaSerie = 0;
-  const seasons = d.seasons.map((se) => {
-    if (!se.episodes.some((e) => ids.has(e.episode_id))) return se;
-    let deltaSaison = 0;
-    const episodes = se.episodes.map((e) => {
-      if (!ids.has(e.episode_id)) return e;
-      const avant = e.watched_count;
-      const apres = Math.max(0, calc(avant));
-      if (avant === 0 && apres > 0) {
-        deltaSaison += 1;
-        if (se.season_number !== 0) deltaSerie += 1;
-      } else if (avant > 0 && apres === 0) {
-        deltaSaison -= 1;
-        if (se.season_number !== 0) deltaSerie -= 1;
-      }
-      return { ...e, watched_count: apres };
-    });
-    return { ...se, episodes, watched: se.watched + deltaSaison };
-  });
-  const n_watched = d.n_watched + deltaSerie;
-  return {
-    ...d,
-    seasons,
-    n_watched,
-    completion: d.n_episodes > 0 ? n_watched / d.n_episodes : d.completion,
-  };
-}
 
 /** Mutation optimiste sur des épisodes de la série `uuid` (voir useOptimisticWatch). */
 function useEpisodesWatch<TVar = void>(

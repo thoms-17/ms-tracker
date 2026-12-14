@@ -2,22 +2,12 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { episodeCode } from "../../utils/format";
+import { avancer } from "../../utils/progression";
 import { refreshAfterWatch } from "../../api/refresh";
 import { useOptimisticWatch } from "../../hooks/watch";
 import type { SeriesSummary } from "../../api/types";
 import ConfirmModal from "../ui/ConfirmModal";
 import PosterCard from "./PosterCard";
-
-/** La série après un épisode de plus : du passage en cours (revisionnage) ou de la série. */
-function avancer(s: SeriesSummary, revisionnage: boolean): SeriesSummary {
-  if (revisionnage && s.rewatch) {
-    const watched = s.rewatch.watched + 1;
-    // passage terminé : plus de revisionnage en cours, la carte quitte « En cours »
-    return { ...s, rewatch: watched >= s.rewatch.total ? null : { ...s.rewatch, watched } };
-  }
-  const n_watched = s.n_watched + 1;
-  return { ...s, n_watched, completion: s.n_episodes > 0 ? n_watched / s.n_episodes : s.completion };
-}
 
 /**
  * Carte d'une série dans « En cours » : l'affiche commune (PosterCard) avec ses
