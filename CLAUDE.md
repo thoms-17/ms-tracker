@@ -43,6 +43,8 @@ En ligne : https://ms-tracker.alwaysdata.net. Répondre en français.
   `window.confirm` ni par un « cliquer deux fois ».
 - Icônes dans `components/ui/action-icons.tsx` ; avatars dans `components/ui/Avatar.tsx`.
 - Onglet actif porté par l'URL (`?tab=`).
+- Sous-onglets d'une page : `components/ui/SubTabs.tsx` (texte centré, actif souligné) ; menu de
+  choix à icône (tri…) : `ChoiceMenu.tsx` ; filtre d'une liste : `FilterField.tsx`.
 
 ## Règles
 - Ne jamais commiter de données perso : `data/*.db`, `data/backups/`, `tvtime-*.json`, `*.local.md`

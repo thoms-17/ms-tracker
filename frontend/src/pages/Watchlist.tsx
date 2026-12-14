@@ -3,6 +3,7 @@ import PosterCard from "../components/media/PosterCard";
 import Spinner from "../components/ui/Spinner";
 import { useUrlChoice } from "../hooks/tabs";
 import { useWatchlist, useWatchlistToggle } from "../hooks/watchlist";
+import SubTabs from "../components/ui/SubTabs";
 
 /**
  * Page « Watchlist » (menu du profil) : les séries et films mis de côté avec le signet,
@@ -26,10 +27,10 @@ export default function Watchlist() {
         Les séries et les films que tu comptes (re)voir. Ajoute-les avec le signet sur leur affiche
         ou leur fiche ; ils quittent la liste dès que tu les regardes.
       </p>
-      <div className="segmented watchlist-tabs">
-        <button className={tab === "tv" ? "active" : ""} onClick={() => choisir("series")}>Séries {nb("tv")}</button>
-        <button className={tab === "movie" ? "active" : ""} onClick={() => choisir("films")}>Films {nb("movie")}</button>
-      </div>
+      <SubTabs label="Watchlist" value={onglet} onChange={choisir} tabs={[
+        { value: "series", label: "Séries", count: nb("tv") },
+        { value: "films", label: "Films", count: nb("movie") },
+      ]} />
       {list.isLoading ? <Spinner /> : items.length === 0 ? (
         <p className="muted">{tab === "tv" ? "Aucune série" : "Aucun film"} dans ta watchlist pour l'instant.</p>
       ) : (

@@ -142,7 +142,7 @@
    * iOS zoome sur un champ dont la police < 16px au focus.
    * On force 16px sur mobile pour l'éviter.
    */
-  .vus-search,
+  .filter-field input,
   .ep select,
   select { font-size: 16px; }
 
@@ -157,7 +157,7 @@
 
   /* Cibles tactiles un peu plus généreuses */
   .tabs button { padding: 12px 14px; }
-  .segmented button { padding: 9px 14px; }
+  .vus-toolbar .filter-field { max-width: none; }
 }
 
 /* Amis : les boutons texte (Accepter, Retirer…) passent sous le nom ; les actions

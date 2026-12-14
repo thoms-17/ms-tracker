@@ -7,6 +7,10 @@ import Poster from "../../components/ui/Poster";
 import PosterCard, { TitleCounter, TitlePin, type CardTitle } from "../../components/media/PosterCard";
 import { monthYear } from "../../utils/format";
 import { useUrlChoice } from "../../hooks/tabs";
+import ChoiceMenu from "../../components/ui/ChoiceMenu";
+import FilterField from "../../components/ui/FilterField";
+import SubTabs from "../../components/ui/SubTabs";
+import { IconGrid, IconList, IconSort } from "../../components/ui/action-icons";
 
 type Mode = "series" | "movies" | "historique";
 type Sort = "recent" | "az" | "rewatch";
@@ -23,6 +27,12 @@ interface Item {
   times: number; // nb de visionnages complets
   rewatch: number; // visionnages au-delà du premier (départage les séries à égalité)
 }
+
+const SORTS: { value: Sort; label: string }[] = [
+  { value: "recent", label: "Récemment vus" },
+  { value: "az", label: "A → Z" },
+  { value: "rewatch", label: "Plus revus" },
+];
 
 /** Nombre de titres du bandeau « Tes plus revus ». */
 const PODIUM = 6;
@@ -70,34 +80,27 @@ export default function VusTab() {
 
   return (
     <>
-      <div className="vus-controls">
-        <div className="segmented">
-          <button className={mode === "series" ? "active" : ""} onClick={() => setMode("series")}>
-            Séries {completed.length}
-          </button>
-          <button className={mode === "movies" ? "active" : ""} onClick={() => setMode("movies")}>
-            Films {movies.length}
-          </button>
-          <button className={mode === "historique" ? "active" : ""} onClick={() => setMode("historique")}>
-            Historique
-          </button>
+      <SubTabs label="Contenu vu" value={mode} onChange={setMode} tabs={[
+        { value: "series", label: "Séries", count: completed.length },
+        { value: "movies", label: "Films", count: movies.length },
+        { value: "historique", label: "Historique" },
+      ]} />
+
+      {/* Filtre, tri et vue ne s'appliquent pas à l'historique (ordre chronologique figé). */}
+      {mode !== "historique" && (
+        <div className="vus-toolbar">
+          <FilterField value={q} onChange={setQ}
+            placeholder={mode === "series" ? "Filtrer mes séries" : "Filtrer mes films"} />
+          <ChoiceMenu icon={<IconSort />} label="Trier" value={sort} onChange={setSort}
+            dot={sort !== "recent"} options={SORTS} />
+          <div className="toggle-group" role="group" aria-label="Affichage">
+            <button type="button" className={view === "grid" ? "active" : ""} onClick={() => setView("grid")}
+              aria-pressed={view === "grid"} aria-label="Grille" title="Grille"><IconGrid /></button>
+            <button type="button" className={view === "list" ? "active" : ""} onClick={() => setView("list")}
+              aria-pressed={view === "list"} aria-label="Liste" title="Liste"><IconList /></button>
+          </div>
         </div>
-        {/* Tri, vue et filtre ne s'appliquent pas à l'historique (ordre chronologique figé). */}
-        {mode !== "historique" && (
-        <>
-        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-          <option value="recent">Récemment vus</option>
-          <option value="az">A → Z</option>
-          <option value="rewatch">Plus revus</option>
-        </select>
-        <div className="segmented">
-          <button className={view === "grid" ? "active" : ""} onClick={() => setView("grid")}>Grille</button>
-          <button className={view === "list" ? "active" : ""} onClick={() => setView("list")}>Liste</button>
-        </div>
-        <input className="vus-search" placeholder="Filtrer…" value={q} onChange={(e) => setQ(e.target.value)} />
-        </>
-        )}
-      </div>
+      )}
 
       {mode !== "historique" && plusRevus.length >= 3 && (
         <section className="podium" aria-label="Tes plus revus">

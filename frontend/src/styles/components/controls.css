@@ -22,21 +22,21 @@ button.btn:disabled { opacity: .5; cursor: default; }
 /* Action qui efface (ex. « Tout marquer comme non vu ») */
 button.btn.danger { color: var(--danger); border-color: rgb(var(--danger-rgb) / 0.4); }
 
-/* Sélecteur à segments (Séries / Films…) : onglet Vus, watchlist */
-.segmented {
-  display: inline-flex; border: 1px solid var(--glass-brd); border-radius: 999px; overflow: hidden;
-  background: var(--glass);
-  backdrop-filter: blur(10px) saturate(150%);
-  -webkit-backdrop-filter: blur(10px) saturate(150%);
+/* Sous-onglets (Vus : Séries / Films / Historique ; Watchlist) : texte centré, l'actif est souligné */
+.subtabs {
+  display: flex; justify-content: center; gap: 28px;
+  margin-bottom: 16px; border-bottom: 1px solid var(--glass-brd);
 }
-.segmented button {
-  background: none; border: none; color: var(--muted);
-  padding: 7px 14px; font-size: 14px; cursor: pointer;
+.subtabs button {
+  position: relative; padding: 10px 2px; background: none; border: none; cursor: pointer;
+  color: var(--muted); font-size: 15px; font-weight: 500; transition: color .15s ease;
 }
-.segmented button + button { border-left: 1px solid var(--glass-brd); }
-.segmented button.active {
-  background: linear-gradient(160deg, rgb(var(--accent-rgb) / 0.95), rgb(var(--accent-rgb) / 0.7)); color: #fff;
+.subtabs button:hover, .subtabs button.active { color: var(--text); }
+.subtabs button.active::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+  border-radius: 2px; background: var(--accent);
 }
+.subtab-count { margin-left: 6px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* Interrupteur (components/ui/Switch.tsx) */
 .switch {
@@ -58,3 +58,72 @@ button.btn.danger { color: var(--danger); border-color: rgb(var(--danger-rgb) / 
 .switch.theme[aria-checked="true"] { background: #f5b93a; }
 .switch.theme[aria-checked="true"] .switch-knob { color: #c98200; }
 @media (prefers-reduced-motion: reduce) { .switch-knob { transition: none; } }
+
+/* Bouton rond à icône d'une barre d'outils (tri…) ; pastille si réglage non par défaut */
+.tool-btn {
+  position: relative; flex-shrink: 0; width: 38px; height: 38px; padding: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  background: var(--glass); border: 1px solid var(--glass-brd); color: var(--muted);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  transition: color .15s ease, border-color .15s ease;
+}
+.tool-btn:hover, .tool-btn.active { color: var(--text); border-color: rgb(var(--fg-rgb) / 0.3); }
+.tool-dot {
+  position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--ring);
+}
+
+/* Bascule entre deux icônes (grille / liste) : celle choisie est surlignée */
+.toggle-group {
+  display: inline-flex; flex-shrink: 0; gap: 2px; padding: 3px; border-radius: 999px;
+  background: var(--glass); border: 1px solid var(--glass-brd);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.toggle-group button {
+  width: 34px; height: 30px; padding: 0; border: none; border-radius: 999px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  background: none; color: var(--muted); transition: color .15s ease, background .15s ease;
+}
+.toggle-group button:hover { color: var(--text); }
+.toggle-group button.active {
+  background: linear-gradient(160deg, rgb(var(--accent-rgb) / 0.95), rgb(var(--accent-rgb) / 0.7)); color: #fff;
+}
+
+/* Menu de choix ouvert par un bouton à icône (components/ui/ChoiceMenu.tsx) */
+.choice-menu { position: relative; flex-shrink: 0; }
+.choice-pop {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; min-width: 190px;
+  max-width: calc(100vw - 28px);
+  padding: 6px; display: flex; flex-direction: column; gap: 2px;
+  background: var(--menu-bg); border: 1px solid var(--glass-brd); border-radius: 16px;
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  box-shadow: var(--glass-shadow);
+  animation: menu-in .12s ease;
+}
+.choice-head { padding: 6px 13px 4px; font-size: 12px; color: var(--muted); }
+.choice-pop .menu-item { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.choice-pop .menu-item.checked { font-weight: 600; }
+.choice-pop .menu-item svg { color: var(--accent); flex-shrink: 0; }
+
+/* Champ de filtre d'une liste (components/ui/FilterField.tsx) : loupe, croix pour vider */
+.filter-field { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
+.filter-field > svg {
+  position: absolute; left: 13px; width: 16px; height: 16px; color: var(--muted); pointer-events: none;
+}
+.filter-field input {
+  width: 100%; height: 38px; padding: 0 38px 0 36px; border-radius: 999px;
+  background: var(--glass); border: 1px solid var(--glass-brd); color: var(--text); font-size: 14px;
+  backdrop-filter: blur(10px) saturate(150%); -webkit-backdrop-filter: blur(10px) saturate(150%);
+  transition: border-color .15s ease;
+}
+.filter-field input:focus { outline: none; border-color: rgb(var(--accent-rgb) / 0.6); }
+.filter-field input::placeholder { color: var(--muted); }
+/* croix native des champs « search » : remplacée par la nôtre */
+.filter-field input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.filter-clear {
+  position: absolute; right: 6px; width: 26px; height: 26px; padding: 0; border: none; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  background: rgb(var(--fg-rgb) / 0.12); color: var(--text);
+}
+.filter-clear:hover { background: rgb(var(--fg-rgb) / 0.2); }

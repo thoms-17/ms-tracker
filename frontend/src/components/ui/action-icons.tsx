@@ -63,3 +63,16 @@ export const IconBulb = ({ size = 18 }: P) => svg(size, <>
   <path d="M14.5 15c.1-.8.6-1.4 1.2-2a4.5 4.5 0 1 0-7.4 0c.6.6 1.1 1.2 1.2 2" />
   <path d="M12 1.5V3M3 9.5h1.5M19.5 9.5H21M5.6 3.6l1 1M18.4 3.6l-1 1" />
 </>);
+/** Tri : flèche vers le haut et flèche vers le bas */
+export const IconSort = ({ size = 18 }: P) => svg(size, <>
+  <path d="M7 20V4M3.5 7.5L7 4l3.5 3.5" /><path d="M17 4v16M13.5 16.5L17 20l3.5-3.5" />
+</>);
+/** Affichage en grille d'affiches */
+export const IconGrid = ({ size = 18 }: P) => svg(size, <>
+  <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+  <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
+</>);
+/** Affichage en liste */
+export const IconList = ({ size = 18 }: P) => svg(size, <>
+  <path d="M9 6h11M9 12h11M9 18h11" /><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" strokeWidth={3} />
+</>);
