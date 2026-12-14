@@ -1,8 +1,8 @@
-import BackLink from "../components/BackLink";
-import PosterCard from "../components/PosterCard";
-import Spinner from "../components/Spinner";
-import { useUrlChoice } from "../tabs";
-import { useWatchlist, useWatchlistToggle } from "../watchlist";
+import BackLink from "../components/ui/BackLink";
+import PosterCard from "../components/media/PosterCard";
+import Spinner from "../components/ui/Spinner";
+import { useUrlChoice } from "../hooks/tabs";
+import { useWatchlist, useWatchlistToggle } from "../hooks/watchlist";
 
 /**
  * Page « Watchlist » (menu du profil) : les séries et films mis de côté avec le signet,

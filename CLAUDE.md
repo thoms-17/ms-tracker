@@ -7,9 +7,11 @@ En ligne : https://ms-tracker.alwaysdata.net. Répondre en français.
 - **Back** : FastAPI + SQLite (WAL), Python. `api/` (app, `routers/`, `schemas.py`), `src/db/`
   (schéma + migrations idempotentes dans `schema.py`, lancées par `init_db` au démarrage ;
   `mutations.py`, `social.py`, `auth.py`…), `src/enrich/` (TMDB, avec un cache de 10 min).
-- **Front** : React + Vite + TypeScript + TanStack Query, PWA. `frontend/src/` : `pages/`,
-  `components/`, `api.ts` (tous les appels), `types.ts`, `watch.ts` (`useOptimisticWatch`),
-  `social.ts`. Styles dans `styles/` (base, components, pages, `mobile.css` ≤ 640px), style
+- **Front** : React + Vite + TypeScript + TanStack Query, PWA. `frontend/src/` : `pages/`
+  (`suivi/` = accueil et ses onglets, `auth/` = connexion), `components/` (`ui/`, `layout/`,
+  `media/`, `watch/`, `social/`, `account/`), `api/` (`client.ts` = tous les appels, `types.ts`,
+  `queries.ts`, `refresh.ts`), `hooks/` (`watch.ts` = `useOptimisticWatch`, `social.ts`,
+  `watchlist.ts`, `ui.ts`…), `utils/` (`format.ts`…). Styles dans `styles/` (base, components, pages, `mobile.css` ≤ 640px), style
   « liquid glass ».
 
 ## Commandes
@@ -34,10 +36,10 @@ En ligne : https://ms-tracker.alwaysdata.net. Répondre en français.
   serveur ne fait rien si la valeur ne correspond plus.
 
 ## Conventions UI
-- Boutons d'en-tête : `components/HeaderActions.tsx` (`MainAction`, `IconAction` avec `compact`,
+- Boutons d'en-tête : `components/ui/HeaderActions.tsx` (`MainAction`, `IconAction` avec `compact`,
   `tone` et `badge`, `ConfirmIconAction`). Toute confirmation passe par `ConfirmModal`, jamais par
   `window.confirm` ni par un « cliquer deux fois ».
-- Icônes dans `components/action-icons.tsx` ; avatars dans `components/Avatar.tsx`.
+- Icônes dans `components/ui/action-icons.tsx` ; avatars dans `components/ui/Avatar.tsx`.
 - Onglet actif porté par l'URL (`?tab=`).
 
 ## Règles

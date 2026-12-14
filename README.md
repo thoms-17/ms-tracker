@@ -77,11 +77,12 @@ api/                 # Back FastAPI (uvicorn api.main:app)
   serializers.py     #   lignes SQL → schémas (progression, épisode suivant, revisionnage)
   routers/           #   tracking · discover · upcoming · stats
 frontend/            # Front React + TypeScript (Vite)
-  src/api.ts         #   client typé de l'API
-  src/watch.ts       #   mutation de visionnage optimiste (partagée par tous les boutons)
+  src/api/           #   client typé de l'API (client.ts), types, cache TanStack Query
+  src/hooks/         #   hooks métier ; watch.ts = mutation de visionnage optimiste (partagée par tous les boutons)
+  src/utils/         #   mise en forme, calculs sur les épisodes
   src/styles/        #   styles par thème (base · components · pages · mobile), importés par index.css
-  src/pages/         #   Suivi, SeriesDetail, SeriesPreview, MoviePreview
-  src/components/    #   SearchBar (recherche à la frappe)
+  src/pages/         #   SeriesDetail, SeriesPreview, MoviePreview… ; suivi/ (accueil et ses onglets), auth/ (connexion)
+  src/components/    #   ui/ · layout/ · media/ · watch/ · social/ · account/
 src/                 # Cœur métier (aucune dépendance framework UI)
   stats.py           #   temps de visionnage et statistiques de l'onglet Stats
   reco.py            #   recommandations : profil de goût, candidats TMDB, classement

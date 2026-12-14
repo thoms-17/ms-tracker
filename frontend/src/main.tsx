@@ -4,8 +4,8 @@ import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
-import { persister, CACHE_MAX_AGE } from "./persist";
-import { initTheme } from "./theme";
+import { persister, CACHE_MAX_AGE } from "./api/persist";
+import { initTheme } from "./hooks/theme";
 import "./index.css";
 
 /**

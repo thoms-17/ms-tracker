@@ -1,25 +1,25 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { api, posterUrl } from "../api";
-import CatchUpModal from "../components/CatchUpModal";
-import EpisodeStill from "../components/EpisodeStill";
-import MarkAllButton from "../components/MarkAllButton";
-import { episodesAvant, type EpisodePos } from "../episodes";
-import { episodeCode } from "../format";
-import { useScrollTopOn } from "../hooks";
-import { refreshAfterWatch } from "../refresh";
-import { signalerEchec } from "../toast";
-import { SeriesBottom, SeriesFacts, useTvPage } from "../components/SeriesExtras";
-import HeaderActions from "../components/HeaderActions";
-import MediaHeader from "../components/MediaHeader";
-import ShareButton from "../components/ShareButton";
-import WatchlistButton from "../components/WatchlistButton";
-import Spinner from "../components/Spinner";
-import { Synopsis, TrailerLink } from "../components/TmdbExtras";
-import WatchControl from "../components/WatchControl";
-import WatchProviders from "../components/WatchProviders";
-import type { PreviewSeason, SeriesDetail } from "../types";
+import { api, posterUrl } from "../api/client";
+import CatchUpModal from "../components/watch/CatchUpModal";
+import EpisodeStill from "../components/media/EpisodeStill";
+import MarkAllButton from "../components/watch/MarkAllButton";
+import { episodesAvant, type EpisodePos } from "../utils/episodes";
+import { episodeCode } from "../utils/format";
+import { useScrollTopOn } from "../hooks/ui";
+import { refreshAfterWatch } from "../api/refresh";
+import { signalerEchec } from "../hooks/toast";
+import { SeriesBottom, SeriesFacts, useTvPage } from "../components/media/SeriesExtras";
+import HeaderActions from "../components/ui/HeaderActions";
+import MediaHeader from "../components/media/MediaHeader";
+import ShareButton from "../components/social/ShareButton";
+import WatchlistButton from "../components/watch/WatchlistButton";
+import Spinner from "../components/ui/Spinner";
+import { Synopsis, TrailerLink } from "../components/media/TmdbExtras";
+import WatchControl from "../components/watch/WatchControl";
+import WatchProviders from "../components/media/WatchProviders";
+import type { PreviewSeason, SeriesDetail } from "../api/types";
 
 /** Position de chaque épisode de l'aperçu, saison par saison. */
 const positions = (seasons: PreviewSeason[]): EpisodePos[] =>

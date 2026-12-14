@@ -1,7 +1,7 @@
 /* Variables : couleurs, matériau « liquid glass », courbes d'animation.
 
    Thème : sombre par défaut ; le thème clair (`:root[data-theme="light"]`, posé par
-   theme.ts et le script de index.html) ne redéfinit que les couleurs. Les voiles,
+   hooks/theme.ts et le script de index.html) ne redéfinit que les couleurs. Les voiles,
    séparateurs et survols s'écrivent `rgb(var(--fg-rgb) / 0.06)` : blancs en sombre,
    foncés en clair. Ce qui est posé sur une affiche reste sombre dans les deux thèmes. */
 :root {

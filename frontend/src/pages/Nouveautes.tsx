@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { CHANGELOG, markNewsSeen } from "../changelog";
-import BackLink from "../components/BackLink";
-import { NewsList } from "../components/News";
+import BackLink from "../components/ui/BackLink";
+import { NewsList } from "../components/layout/News";
 
 /** Historique complet des nouveautés ; l'ouvrir vaut lecture. */
 export default function Nouveautes({ username }: { username: string }) {

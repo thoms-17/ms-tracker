@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { api, ApiError, posterUrl } from "../api";
-import BackLink from "../components/BackLink";
-import ConfirmModal from "../components/ConfirmModal";
-import Avatar from "../components/Avatar";
-import ShareActions, { memberNames } from "../components/ShareActions";
-import Spinner from "../components/Spinner";
-import { useSocial, useSocialAction } from "../social";
-import type { Person, ShareGroup } from "../types";
+import { api, ApiError, posterUrl } from "../api/client";
+import BackLink from "../components/ui/BackLink";
+import ConfirmModal from "../components/ui/ConfirmModal";
+import Avatar from "../components/ui/Avatar";
+import ShareActions, { memberNames } from "../components/social/ShareActions";
+import Spinner from "../components/ui/Spinner";
+import { useSocial, useSocialAction } from "../hooks/social";
+import type { Person, ShareGroup } from "../api/types";
 
 /**
  * Amis et visionnages partagés : ajouter un ami par son pseudo, répondre aux

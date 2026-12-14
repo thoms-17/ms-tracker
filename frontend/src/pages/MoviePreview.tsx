@@ -1,18 +1,18 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { api, posterUrl } from "../api";
-import HeaderActions, { ConfirmIconAction, IconAction, MainAction } from "../components/HeaderActions";
-import WatchlistButton from "../components/WatchlistButton";
-import MediaHeader from "../components/MediaHeader";
-import { IconMinus, IconRepeat, IconTrash } from "../components/action-icons";
-import Spinner from "../components/Spinner";
-import { CastRow, Facts, Synopsis, TrailerLink, duree } from "../components/TmdbExtras";
-import TitleRow from "../components/TitleRow";
-import { frDate } from "../format";
-import { useScrollTopOn } from "../hooks";
-import type { MovieLink, TmdbMoviePreview } from "../types";
-import { useOptimisticWatch } from "../watch";
-import WatchProviders from "../components/WatchProviders";
+import { api, posterUrl } from "../api/client";
+import HeaderActions, { ConfirmIconAction, IconAction, MainAction } from "../components/ui/HeaderActions";
+import WatchlistButton from "../components/watch/WatchlistButton";
+import MediaHeader from "../components/media/MediaHeader";
+import { IconMinus, IconRepeat, IconTrash } from "../components/ui/action-icons";
+import Spinner from "../components/ui/Spinner";
+import { CastRow, Facts, Synopsis, TrailerLink, duree } from "../components/media/TmdbExtras";
+import TitleRow from "../components/media/TitleRow";
+import { frDate } from "../utils/format";
+import { useScrollTopOn } from "../hooks/ui";
+import type { MovieLink, TmdbMoviePreview } from "../api/types";
+import { useOptimisticWatch } from "../hooks/watch";
+import WatchProviders from "../components/media/WatchProviders";
 
 /**
  * Page d'un film : fiche TMDB (synopsis, genres, note, réalisation, bande-annonce),

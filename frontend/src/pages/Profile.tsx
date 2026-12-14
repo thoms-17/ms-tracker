@@ -1,16 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { api } from "../api";
-import { DeleteAccountModal, PasswordModal, UsernameModal, useExportData } from "../components/AccountModals";
-import { IconBulb, IconMoon } from "../components/action-icons";
-import Avatar from "../components/Avatar";
-import BackLink from "../components/BackLink";
-import Spinner from "../components/Spinner";
-import Switch from "../components/Switch";
-import { tabHref } from "../tabs";
-import { useTheme } from "../theme";
-import { useWatchlist } from "../watchlist";
+import { api } from "../api/client";
+import { DeleteAccountModal, PasswordModal, UsernameModal, useExportData } from "../components/account/AccountModals";
+import { IconBulb, IconMoon } from "../components/ui/action-icons";
+import Avatar from "../components/ui/Avatar";
+import BackLink from "../components/ui/BackLink";
+import Spinner from "../components/ui/Spinner";
+import Switch from "../components/ui/Switch";
+import { tabHref } from "../hooks/tabs";
+import { useTheme } from "../hooks/theme";
+import { useWatchlist } from "../hooks/watchlist";
 
 const nombre = (n: number) => n.toLocaleString("fr-FR");
 
